@@ -356,6 +356,8 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
 /* Immersive pinned scroll sequence: a 3D-inspired ORBIT sphere unfolds as the page moves. */
 .orbit-cinema {
   position: relative;
+  view-timeline-name: --orbit-cinema-progress;
+  view-timeline-axis: block;
   height: 260vh;
   min-height: 1900px;
   isolation: isolate;
@@ -503,17 +505,36 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
 }
 .orbit-cinema-caption span { display: inline-block; margin-left: 10px; font-size: 1rem; }
 
-/* The section's own view timeline maps scroll progress to camera, sphere and text choreography. */
-@supports (animation-timeline: view(block)) {
-  .orbit-cinema-sticky { animation: cinema-camera linear both; animation-timeline: view(block); animation-range: entry 0% exit 100%; }
-  .orbit-cinema-sphere { animation: cinema-sphere linear both; animation-timeline: view(block); animation-range: entry 0% exit 100%; }
-  .orbit-cinema-visual { animation: cinema-visual linear both; animation-timeline: view(block); animation-range: entry 0% exit 100%; }
-  .orbit-cinema-copy-left { animation: cinema-copy-left linear both; animation-timeline: view(block); animation-range: entry 0% exit 100%; }
-  .orbit-cinema-copy-right { animation: cinema-copy-right linear both; animation-timeline: view(block); animation-range: entry 0% exit 100%; }
-  .orbit-cinema-chip { animation: cinema-chip linear both; animation-timeline: view(block); animation-range: entry 8% exit 88%; }
-  .chip-ideas { animation-name: cinema-chip-right; }
+/* All layers follow the tall parent section's timeline, not their own sticky viewport.
+   This keeps the entire choreography synchronized with the user's scroll. */
+@supports (animation-timeline: view()) {
+  .orbit-cinema-sticky,
+  .orbit-cinema-sphere,
+  .orbit-cinema-visual,
+  .orbit-cinema-copy-left,
+  .orbit-cinema-copy-right,
+  .orbit-cinema-chip,
+  .orbit-sphere-line,
+  .orbit-cinema-halo {
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --orbit-cinema-progress;
+    animation-range: entry 0% exit 100%;
+  }
+  .orbit-cinema-sticky { animation-name: cinema-camera; }
+  .orbit-cinema-sphere { animation-name: cinema-sphere; }
+  .orbit-cinema-visual { animation-name: cinema-visual; }
+  .orbit-cinema-copy-left { animation-name: cinema-copy-left; }
+  .orbit-cinema-copy-right { animation-name: cinema-copy-right; }
+  .orbit-cinema-chip { animation-name: cinema-chip; animation-range: entry 8% exit 88%; }
+  .chip-ideas, .chip-search { animation-name: cinema-chip-right; }
   .chip-tasks { animation-name: cinema-chip-left; }
-  .chip-search { animation-name: cinema-chip-right; }
+  .orbit-sphere-line.line-one { animation-name: cinema-ring-one; }
+  .orbit-sphere-line.line-two { animation-name: cinema-ring-two; }
+  .orbit-sphere-line.line-three { animation-name: cinema-ring-three; }
+  .orbit-cinema-halo.orbit-halo-one { animation-name: cinema-halo-one; }
+  .orbit-cinema-halo.orbit-halo-two { animation-name: cinema-halo-two; }
 }
 @keyframes cinema-camera {
   0% { transform: scale(.82); filter: saturate(.7); }
@@ -556,6 +577,36 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
   0%,42% { opacity: 0; transform: translate3d(-50px,40px,100px) scale(.55); }
   62%,82% { opacity: 1; transform: translate3d(0,0,0) scale(1); }
   100% { opacity: 0; transform: translate3d(35px,-50px,-80px) scale(.7); }
+}
+
+/* Rings now visibly orbit on different 3D axes instead of merely pulsing. */
+@keyframes cinema-ring-one {
+  0% { transform: rotateX(35deg) rotateY(-55deg) rotateZ(-35deg) scale(.72); }
+  35% { transform: rotateX(68deg) rotateY(55deg) rotateZ(80deg) scale(1.05); }
+  70% { transform: rotateX(25deg) rotateY(155deg) rotateZ(190deg) scale(1.18); }
+  100% { transform: rotateX(68deg) rotateY(305deg) rotateZ(325deg) scale(.82); }
+}
+@keyframes cinema-ring-two {
+  0% { transform: rotateY(20deg) rotateZ(0deg) scale(.7); }
+  35% { transform: rotateY(100deg) rotateZ(115deg) scale(1.08); }
+  70% { transform: rotateY(205deg) rotateZ(245deg) scale(1.2); }
+  100% { transform: rotateY(380deg) rotateZ(360deg) scale(.8); }
+}
+@keyframes cinema-ring-three {
+  0% { transform: rotateX(18deg) rotateY(15deg) rotateZ(0deg) scale(.8); opacity:.2; }
+  40% { transform: rotateX(110deg) rotateY(120deg) rotateZ(145deg) scale(1.1); opacity:.9; }
+  75% { transform: rotateX(220deg) rotateY(240deg) rotateZ(260deg) scale(1.25); opacity:.55; }
+  100% { transform: rotateX(378deg) rotateY(375deg) rotateZ(360deg) scale(.82); opacity:.2; }
+}
+@keyframes cinema-halo-one {
+  0% { transform: rotateX(35deg) rotateZ(0deg) scale(.78); opacity:.25; }
+  50% { transform: rotateX(78deg) rotateZ(180deg) scale(1.16); opacity:.85; }
+  100% { transform: rotateX(35deg) rotateZ(360deg) scale(.78); opacity:.25; }
+}
+@keyframes cinema-halo-two {
+  0% { transform: rotateY(20deg) rotateZ(0deg) scale(.75); opacity:.2; }
+  50% { transform: rotateY(100deg) rotateZ(-180deg) scale(1.2); opacity:.75; }
+  100% { transform: rotateY(20deg) rotateZ(-360deg) scale(.75); opacity:.2; }
 }
 @media (max-width: 760px) {
   .orbit-cinema { height: 220vh; min-height: 1500px; }
