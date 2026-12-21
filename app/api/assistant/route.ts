@@ -21,18 +21,17 @@ export async function POST(req: Request) {
   if (!["openai","anthropic","gemini"].includes(provider)) return Response.json({ error: "Choose a supported AI provider." }, { status: 400 });
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
-  const words = question.toLowerCase().split(/\\s+/).filter(w=>w.length>1);
+  const words = question.toLowerCase().split(/\s+/).filter(w=>w.length>1);
   const ranked = rows.map(row => {
     const title = String(row.title ?? ""), content = String(row.content ?? ""), tags = Array.isArray(row.tags) ? row.tags.join(" ") : "";
-    const hay = (title+" "+content+" "+tags).toLowerCase();
     const score = words.reduce((n,w)=>n+(title.toLowerCase().includes(w)?4:0)+(tags.toLowerCase().includes(w)?3:0)+(content.toLowerCase().includes(w)?1:0),0);
-    return { title, content, score, hay };
+    return { title, content, score };
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
 
   if (!ranked.length) return Response.json({ answer: "I couldn't find a saved memory relevant to that question, so I won't guess. Save the information as a memory first, then ask me again.", sources: [] });
 
-  const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\\n${m.content.slice(0,5000)}`).join("\\n\\n");
-  const system = "You are ORBIT, a private knowledge assistant. Answer the user's question using ONLY the supplied saved memories. Do not invent facts or use outside knowledge as if it came from the user's data. If the memories do not contain the answer, say so clearly. Be concise and cite relevant memory titles in your answer.\\n\\nSAVED MEMORIES:\\n"+context;
+  const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\n${m.content.slice(0,5000)}`).join("\n\n");
+  const system = "You are ORBIT, a private knowledge assistant. Answer the user's question using ONLY the supplied saved memories. Do not invent facts or use outside knowledge as if it came from the user's data. If the memories do not contain the answer, say so clearly. Be concise and cite relevant memory titles in your answer.\n\nSAVED MEMORIES:\n"+context;
   const controller = new AbortController();
   const timeout = setTimeout(()=>controller.abort(),25000);
   try {
@@ -46,12 +45,12 @@ export async function POST(req: Request) {
       const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:"claude-3-5-haiku-latest",max_tokens:1200,system,messages:[{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The Anthropic API key was rejected. Check the key and try again.":"The Anthropic request failed. Check your provider account and try again."},{status:502});
-      answer = data.content?.filter((x:{type:string})=>x.type==="text").map((x:{text:string})=>x.text).join("\\n") ?? "";
+      answer = data.content?.filter((x:{type:string})=>x.type==="text").map((x:{text:string})=>x.text).join("\n") ?? "";
     } else {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:question}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===400||r.status===403?"The Gemini API key was rejected or does not have access. Check the key and try again.":"The Gemini request failed. Check your provider account and try again."},{status:502});
-      answer = data.candidates?.[0]?.content?.parts?.map((x:{text?:string})=>x.text??"").join("\\n") ?? "";
+      answer = data.candidates?.[0]?.content?.parts?.map((x:{text?:string})=>x.text??"").join("\n") ?? "";
     }
     if (!answer.trim()) return Response.json({error:"The provider returned an empty response. Please try again."},{status:502});
     return Response.json({answer:answer.trim(),sources:ranked.map(m=>m.title)});
