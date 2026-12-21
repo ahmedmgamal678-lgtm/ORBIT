@@ -3,12 +3,14 @@ import { Page } from "@/components/Page";
 import { OrbitHero } from "@/components/OrbitHero";
 import { Pricing } from "@/components/Pricing";
 import { Faq } from "@/components/Faq";
+import { ScrollMotion } from "@/components/ScrollMotion";
 import { features, steps } from "@/lib/content";
 
 export default function Home() {
   return (
     <Page>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-10 pt-16 md:grid-cols-2 md:pt-24">
+      <ScrollMotion>
+      <section data-scroll-reveal className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-10 pt-16 md:grid-cols-2 md:pt-24">
         <div>
           <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
             Everything you know, within reach.
@@ -24,7 +26,7 @@ export default function Home() {
         <OrbitHero />
       </section>
 
-      <section className="mx-auto max-w-5xl px-5 py-16">
+      <section data-scroll-reveal className="mx-auto max-w-5xl px-5 py-16">
         <div className="glass overflow-hidden rounded-3xl">
           <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
             <span className="h-2.5 w-2.5 rounded-full bg-white/20" /><span className="h-2.5 w-2.5 rounded-full bg-white/20" /><span className="h-2.5 w-2.5 rounded-full bg-white/20" />
@@ -44,11 +46,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-16">
+      <section data-scroll-reveal className="mx-auto max-w-6xl px-5 py-16">
         <h2 className="max-w-xl font-display text-3xl font-semibold">A memory that works as hard as you do</h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f, i) => (
-            <article key={f.title} className={`glass p-6 ${i % 3 === 1 ? "rounded-[1.75rem]" : "rounded-xl"}`}>
+            <article key={f.title} data-scroll-reveal className={`glass p-6 ${i % 3 === 1 ? "rounded-[1.75rem]" : "rounded-xl"}`}>
               <h3 className="font-display text-lg font-semibold">{f.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mist">{f.body}</p>
             </article>
@@ -60,7 +62,7 @@ export default function Home() {
         <h2 className="font-display text-3xl font-semibold">How ORBIT works</h2>
         <ol className="mt-10 grid gap-8 md:grid-cols-4">
           {steps.map((s, i) => (
-            <li key={s.title} className="border-t border-violet/50 pt-4">
+            <li key={s.title} data-scroll-reveal className="border-t border-violet/50 pt-4">
               <span className="text-sm text-volt">Step {i + 1}</span>
               <h3 className="mt-1 font-display text-lg font-semibold">{s.title}</h3>
               <p className="mt-2 text-sm text-mist">{s.body}</p>
@@ -74,10 +76,11 @@ export default function Home() {
         <Pricing />
       </section>
 
-      <section className="px-5 py-16">
+      <section data-scroll-reveal className="px-5 py-16">
         <h2 className="mb-10 text-center font-display text-3xl font-semibold">Questions, answered</h2>
         <Faq />
       </section>
+      </ScrollMotion>
     </Page>
   );
 }
