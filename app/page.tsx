@@ -24,34 +24,31 @@ export default function Home() {
         <OrbitHero />
       </section>
 
-      <section className="orbit-cinema relative" aria-label="Explore ORBIT in motion">
-        <div className="orbit-cinema-sticky">
-          <div className="orbit-cinema-copy orbit-cinema-copy-left">
-            <span className="orbit-kicker">YOUR WORLD, CONNECTED</span>
-            <h2>Everything<br />in your orbit.</h2>
-            <p>Your notes, plans and ideas come together in one living space.</p>
-          </div>
-          <div className="orbit-cinema-visual" aria-hidden="true">
-            <div className="orbit-cinema-halo orbit-halo-one" />
-            <div className="orbit-cinema-halo orbit-halo-two" />
-            <div className="orbit-cinema-sphere">
-              <div className="orbit-sphere-shine" />
-              <div className="orbit-sphere-core">ORBIT</div>
-              <span className="orbit-sphere-line line-one" />
-              <span className="orbit-sphere-line line-two" />
-              <span className="orbit-sphere-line line-three" />
+      <section className="orbit-film" aria-label="ORBIT cinematic experience">
+        <div className="orbit-film-sticky">
+          <div className="film-world" aria-hidden="true">
+            <div className="film-stars" />
+            <div className="film-grid-floor" />
+            <div className="film-light-beam beam-a" />
+            <div className="film-light-beam beam-b" />
+            <div className="film-portal portal-back" />
+            <div className="film-portal portal-front" />
+            <div className="film-core">
+              <div className="film-core-glass"><span>ORBIT</span><small>YOUR WORLD, CONNECTED</small></div>
+              <i className="core-glint" />
             </div>
-            <div className="orbit-cinema-chip chip-notes"><b>01</b><span>MEMORIES</span></div>
-            <div className="orbit-cinema-chip chip-ideas"><b>02</b><span>IDEAS</span></div>
-            <div className="orbit-cinema-chip chip-tasks"><b>03</b><span>TASKS</span></div>
-            <div className="orbit-cinema-chip chip-search"><b>04</b><span>ANSWERS</span></div>
+            <div className="film-object object-memory"><small>MEMORY / 001</small><b>The things<br/>worth keeping.</b><span>NOTES · MOMENTS · DETAILS</span></div>
+            <div className="film-object object-idea"><small>IDEA / 024</small><b>One thought<br/>becomes many.</b><span>CAPTURE → CONNECT</span></div>
+            <div className="film-object object-task"><small>FOCUS / 008</small><b>Make the next<br/>move matter.</b><span>PLAN · BUILD · FINISH</span></div>
+            <div className="film-data data-a">REMEMBER EVERYTHING <i>✳</i></div>
+            <div className="film-data data-b">FIND THE SIGNAL <i>✳</i></div>
+            <div className="film-data data-c">ALL YOUR THOUGHTS / ONE ORBIT</div>
+            <div className="film-particle particle-a" /><div className="film-particle particle-b" /><div className="film-particle particle-c" /><div className="film-particle particle-d" />
           </div>
-          <div className="orbit-cinema-copy orbit-cinema-copy-right">
-            <span className="orbit-kicker">ONE PLACE. EVERY THOUGHT.</span>
-            <h2>Find the<br />connection.</h2>
-            <p>Zoom into a memory, follow an idea, and bring the details back into focus.</p>
-          </div>
-          <div className="orbit-cinema-caption">SCROLL TO EXPLORE <span>↓</span></div>
+          <div className="film-title film-title-one"><span>01 / THE UNIVERSE OF YOU</span><h2>Your mind<br/>has no limits.</h2><p>Every note. Every idea. Every plan.<br/>A whole world, waiting to connect.</p></div>
+          <div className="film-title film-title-two"><span>02 / EVERYTHING CONNECTS</span><h2>Watch it all<br/>come together.</h2><p>Memories move closer. Ideas find each other.<br/>The bigger picture comes into focus.</p></div>
+          <div className="film-title film-title-three"><span>03 / YOUR NEXT CHAPTER</span><h2>Make space<br/>for what’s next.</h2><p>Search less. Discover more.<br/>Move forward with ORBIT.</p></div>
+          <div className="film-scroll-note">SCROLL TO MOVE THROUGH THE STORY <b>↓</b></div>
         </div>
       </section>
 
