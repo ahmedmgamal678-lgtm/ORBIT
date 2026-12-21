@@ -20,15 +20,20 @@ export default function Assistant() {
   const [text,setText]=useState("");
   const [busy,setBusy]=useState(false);
   const [listening,setListening]=useState(false);
-  const [voiceReplies,setVoiceReplies]=useState(true);
   const recognition=useRef<any>(null);
+  const livePeer=useRef<RTCPeerConnection|null>(null);
+  const liveMic=useRef<MediaStream|null>(null);
+  const liveEvents=useRef<RTCDataChannel|null>(null);
+  const liveAudio=useRef<HTMLAudioElement|null>(null);
+  const [liveVoice,setLiveVoice]=useState(false);
+  const [liveStatus,setLiveStatus]=useState("");
   const end=useRef<HTMLDivElement>(null);
   const active=useMemo(()=>chats.find(c=>c.id===activeId) ?? null,[chats,activeId]);
 
   useEffect(()=>{ const saved=readChats(); const initial=saved.length?saved:[makeChat()]; setChats(initial); setActiveId(initial[0].id); },[]);
   useEffect(()=>{ if(chats.length) localStorage.setItem(STORAGE_KEY,JSON.stringify(chats)); },[chats]);
   useEffect(()=>{end.current?.scrollIntoView({block:"end",behavior:"smooth"})},[active?.messages,busy]);
-  useEffect(()=>()=>{recognition.current?.stop(); if(typeof window!=="undefined")window.speechSynthesis?.cancel();},[]);
+  useEffect(()=>()=>{recognition.current?.stop(); liveEvents.current?.close(); livePeer.current?.close(); liveMic.current?.getTracks().forEach(track=>track.stop());},[]);
 
   function toggleVoiceInput(){
     if(listening){recognition.current?.stop();setListening(false);return;}
@@ -41,12 +46,67 @@ export default function Assistant() {
     instance.onend=()=>setListening(false);
     recognition.current=instance;setListening(true);instance.start();
   }
-  function speak(textToSpeak:string){
-    if(!voiceReplies||!("speechSynthesis" in window))return;
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(textToSpeak);
-    utterance.lang="ar-EG";utterance.rate=1;utterance.pitch=1;
-    window.speechSynthesis.speak(utterance);
+  function stopLiveVoice(){
+    liveEvents.current?.close(); liveEvents.current=null;
+    livePeer.current?.close(); livePeer.current=null;
+    liveMic.current?.getTracks().forEach(track=>track.stop()); liveMic.current=null;
+    if(liveAudio.current)liveAudio.current.srcObject=null;
+    setLiveVoice(false);setLiveStatus("تم إنهاء المحادثة الصوتية.");
+  }
+
+  async function startLiveVoice(){
+    if(liveVoice)return;
+    if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
+      setLiveStatus("المتصفح لا يدعم الاتصال الصوتي المباشر. افتح ORBIT من متصفح حديث وباتصال آمن.");return;
+    }
+    let peer:RTCPeerConnection|null=null;
+    try{
+      setLiveStatus("بنطلب إذن الميكروفون...");
+      const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      liveMic.current=mic;
+      peer=new RTCPeerConnection();livePeer.current=peer;
+      peer.ontrack=(event)=>{
+        if(!liveAudio.current)return;
+        liveAudio.current.srcObject=event.streams[0]??new MediaStream([event.track]);
+        void liveAudio.current.play().catch(()=>setLiveStatus("الاتصال جاهز. اضغط تشغيل الصوت لو المتصفح منع التشغيل التلقائي."));
+      };
+      mic.getAudioTracks().forEach(track=>peer!.addTrack(track,mic));
+      const channel=peer.createDataChannel("oai-events");liveEvents.current=channel;
+      channel.onmessage=(message)=>{
+        try{
+          const event=JSON.parse(message.data);
+          const transcript=typeof event.transcript==="string"?event.transcript.trim():"";
+          if(!transcript)return;
+          if(event.type==="conversation.item.input_audio_transcription.completed"){
+            const msg:Msg={id:crypto.randomUUID(),role:"user",text:transcript};
+            updateMessages(activeId,[...(chats.find(chat=>chat.id===activeId)?.messages??[]),msg]);
+          }else if(event.type==="response.output_audio_transcript.done"){
+            const msg:Msg={id:crypto.randomUUID(),role:"assistant",text:transcript};
+            updateMessages(activeId,[...(chats.find(chat=>chat.id===activeId)?.messages??[]),msg]);
+          }
+        }catch{/* Ignore non-JSON transport events. */}
+      };
+      setLiveStatus("جاري إنشاء اتصال صوتي مباشر...");
+      const offer=await peer.createOffer();await peer.setLocalDescription(offer);
+      if(peer.iceGatheringState!=="complete"){
+        await new Promise<void>((resolve,reject)=>{
+          const timer=window.setTimeout(()=>{peer?.removeEventListener("icegatheringstatechange",changed);reject(new Error("انتهت مهلة تجهيز الاتصال."));},12000);
+          const changed=()=>{if(peer?.iceGatheringState==="complete"){window.clearTimeout(timer);peer.removeEventListener("icegatheringstatechange",changed);resolve();}};
+          peer.addEventListener("icegatheringstatechange",changed);changed();
+        });
+      }
+      const sdp=peer.localDescription?.sdp;if(!sdp)throw new Error("تعذر تجهيز الاتصال الصوتي.");
+      const response=await fetch("/api/assistant/voice",{method:"POST",headers:{"Content-Type":"application/sdp"},body:sdp});
+      if(!response.ok){let error="تعذر بدء الصوت المباشر.";try{const data=await response.json();error=data.error||error;}catch{}throw new Error(error);}
+      const answer=await response.text();
+      await peer.setRemoteDescription({type:"answer",sdp:answer});
+      setLiveVoice(true);setLiveStatus("ORBIT متصل — اتكلم بشكل طبيعي، وتقدر تقاطعه.");
+    }catch(error){
+      peer?.close();livePeer.current=null;
+      liveMic.current?.getTracks().forEach(track=>track.stop());liveMic.current=null;
+      liveEvents.current?.close();liveEvents.current=null;
+      setLiveVoice(false);setLiveStatus(error instanceof Error?error.message:"فشل الاتصال الصوتي.");
+    }
   }
 
   function updateMessages(id:string,messages:Msg[]) {
@@ -66,15 +126,18 @@ export default function Assistant() {
       const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,history:[...prior,userMessage].map(m=>({role:m.role,text:m.text}))})});
       const data=await response.json(); if(!response.ok)throw new Error(data.error||"تعذر الحصول على رد.");
       updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:data.answer,sources:data.sources}]);
-      speak(data.answer);
     }catch(error){updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:error instanceof Error?error.message:"حصل خطأ. جرّب تاني."}]);}
     finally{setBusy(false);}
   }
 
   return <div className="flex min-h-[calc(100vh-8rem)] flex-col gap-4 lg:h-[calc(100vh-4rem)]">
+    <audio ref={liveAudio} autoPlay className="hidden" />
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="font-display text-2xl font-semibold">ORBIT Assistant</h1><p className="mt-1 text-sm text-mist">مساعدك الشخصي لتنظيم أفكارك ومهامك ومحادثاتك.</p></div>
-      <button onClick={newChat} className="btn-primary">＋ محادثة جديدة</button>
+      <div><h1 className="font-display text-2xl font-semibold">ORBIT Assistant</h1><p className="mt-1 text-sm text-mist">مساعدك الشخصي لتنظيم أفكارك ومهامك ومحادثاتك.</p>{liveStatus?<p className="mt-1 text-xs text-violet-300" role="status">{liveStatus}</p>:null}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={liveVoice?stopLiveVoice:startLiveVoice} className={liveVoice?"rounded-full border border-rose-400/40 px-4 py-2 text-sm text-rose-300":"rounded-full border border-violet-400/40 px-4 py-2 text-sm text-violet-200 hover:bg-violet-400/10"}>{liveVoice?"إنهاء الصوت":"🎙️ محادثة صوتية مباشرة"}</button>
+        <button onClick={newChat} className="btn-primary">＋ محادثة جديدة</button>
+      </div>
     </div>
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
       <aside className="max-h-44 overflow-y-auto p-1 lg:max-h-none">
@@ -99,7 +162,7 @@ export default function Assistant() {
         </form>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
           <p>Enter للإرسال · Shift + Enter لسطر جديد · المحادثات محفوظة على هذا المتصفح.</p>
-          <button type="button" onClick={()=>{setVoiceReplies(v=>{if(v&&"speechSynthesis" in window)window.speechSynthesis.cancel();return !v;});}} className="hover:text-white">{voiceReplies?"🔊 الرد الصوتي مفعّل":"🔇 الرد الصوتي متوقف"}</button>
+          <span>الصوت المباشر يستخدم الميكروفون فقط أثناء الاتصال.</span>
         </div>
       </section>
     </div>
