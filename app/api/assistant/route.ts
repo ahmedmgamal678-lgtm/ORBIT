@@ -15,11 +15,13 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
   const question = clean(body.question, 2000);
   const apiKey = clean(body.apiKey, 500);
-  const gatewayToken = process.env.AI_GATEWAY_API_KEY || req.headers.get("x-vercel-oidc-token") || "";
+  const gatewayToken = process.env.AI_GATEWAY_API_KEY || "";
   const provider = body.provider as Provider;
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
-  if (!gatewayToken && !apiKey) return Response.json({ error: "AI is not configured yet. Connect Vercel AI Gateway or enter a provider API key." }, { status: 503 });
   if (!["openai","anthropic","gemini"].includes(provider)) return Response.json({ error: "Choose a supported AI provider." }, { status: 400 });
+  const configuredProviderKey = provider === "openai" ? process.env.OPENAI_API_KEY : provider === "anthropic" ? process.env.ANTHROPIC_API_KEY : process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const effectiveApiKey = apiKey || configuredProviderKey || "";
+  if (!gatewayToken && !effectiveApiKey) return Response.json({ error: "AI is not configured yet. Connect Vercel AI Gateway or configure the selected provider in the project settings." }, { status: 503 });
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
   const words = question.toLowerCase().split(/\s+/).filter(w=>w.length>1);
@@ -59,17 +61,17 @@ export async function POST(req: Request) {
       }
       answer = gatewayData.choices?.[0]?.message?.content ?? "";
     } else if (provider === "openai") {
-      const r = await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Authorization":`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0.2,messages:[{role:"system",content:system},{role:"user",content:question}]})});
+      const r = await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Authorization":`Bearer ${effectiveApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0.2,messages:[{role:"system",content:system},{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The OpenAI API key was rejected. Check the key and try again.":"The OpenAI request failed. Check your provider account and try again."},{status:502});
       answer = data.choices?.[0]?.message?.content ?? "";
     } else if (provider === "anthropic") {
-      const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:1200,system,messages:[{role:"user",content:question}]})});
+      const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":effectiveApiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:1200,system,messages:[{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The Anthropic API key was rejected. Check the key and try again.":"The Anthropic request failed. Check your provider account and try again."},{status:502});
       answer = data.content?.filter((x:{type:string})=>x.type==="text").map((x:{text:string})=>x.text).join("\n") ?? "";
     } else {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:question}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":effectiveApiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:question}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===400||r.status===403?"The Gemini API key was rejected or does not have access. Check the key and try again.":"The Gemini request failed. Check your provider account and try again."},{status:502});
       answer = data.candidates?.[0]?.content?.parts?.map((x:{text?:string})=>x.text??"").join("\n") ?? "";
