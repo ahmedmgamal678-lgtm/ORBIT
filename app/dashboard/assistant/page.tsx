@@ -11,15 +11,7 @@ export default function Assistant() {
   const [busy,setBusy]=useState(false);
   const end=useRef<HTMLDivElement>(null);
   useEffect(()=>{end.current?.scrollIntoView({block:"end",behavior:"smooth"})},[msgs,busy]);
-  useEffect(()=>{
-    let active=true;
-    fetch("/api/system/status",{cache:"no-store"})
-      .then(r=>r.ok?r.json():Promise.reject())
-      .then(data=>{if(active)setGatewayConfigured(Boolean(data.aiProvider));})
-      .catch(()=>{if(active)setGatewayConfigured(false);})
-      .finally(()=>{if(active)setCheckingGateway(false);});
-    return ()=>{active=false;};
-  },[]);
+
 
   async function send(e:React.FormEvent){
     e.preventDefault();
