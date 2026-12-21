@@ -14,15 +14,6 @@ export async function GET() {
     console.error("System status database check failed", error);
   }
 
-  try {
-    if (process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_COOKIE_SECRET) {
-      await auth.getSession();
-      authentication = true;
-    }
-  } catch (error) {
-    console.error("System status auth check failed", error);
-  }
-
   const aiProvider = Boolean(
     process.env.AI_GATEWAY_API_KEY ||
     process.env.OPENAI_API_KEY ||
