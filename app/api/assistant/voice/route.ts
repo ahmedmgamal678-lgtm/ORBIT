@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { currentUserId } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
@@ -6,6 +7,11 @@ export const maxDuration = 30;
 export async function POST(req: Request) {
   const userId = await currentUserId();
   if (!userId) return Response.json({ error: "Please sign in again." }, { status: 401 });
+
+  const origin = req.headers.get("origin");
+  if (!origin || origin !== new URL(req.url).origin) {
+    return Response.json({ error: "Invalid request origin." }, { status: 403 });
+  }
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -44,7 +50,10 @@ export async function POST(req: Request) {
   try {
     const upstream = await fetch("https://api.openai.com/v1/realtime/calls", {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "OpenAI-Safety-Identifier": createHash("sha256").update(userId).digest("hex").slice(0, 64),
+      },
       body: form,
       cache: "no-store",
       signal: AbortSignal.timeout(25_000),
