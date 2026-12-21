@@ -248,3 +248,106 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* ORBIT scroll choreography: elements react to their own viewport progress. */
+@supports (animation-timeline: view()) {
+  /* Reveal each marked block as it enters the viewport. */
+  [data-scroll-reveal] {
+    animation-name: orbit-scroll-reveal;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(block);
+    animation-range: entry 0% entry 85%;
+  }
+
+  @keyframes orbit-scroll-reveal {
+    from {
+      opacity: .18;
+      translate: 0 72px;
+      scale: .965;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+
+  /* Feature cards rise in sequence while scrolling through the grid. */
+  main article[data-scroll-reveal] {
+    animation-name: orbit-card-scroll;
+    animation-timeline: view(block);
+    animation-range: entry 0% cover 42%;
+  }
+  @keyframes orbit-card-scroll {
+    0% { opacity: .25; translate: 0 58px; rotate: -1.2deg; }
+    65% { opacity: 1; translate: 0 -5px; rotate: 0deg; }
+    100% { opacity: 1; translate: 0 0; rotate: 0deg; }
+  }
+
+  /* Large sections drift gently in the opposite direction to the scroll. */
+  main > section {
+    animation-name: orbit-section-parallax;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(block);
+    animation-range: cover 0% cover 100%;
+  }
+  @keyframes orbit-section-parallax {
+    from { --orbit-scroll-progress: 0; }
+    to { --orbit-scroll-progress: 1; }
+  }
+
+  /* Hero illustration scales and turns as it travels through the viewport. */
+  .orbit-scroll-scene {
+    animation-name: orbit-hero-scroll, orbit-float;
+    animation-duration: 1ms, 6s;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: view(block), auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  @keyframes orbit-hero-scroll {
+    0% { scale: .82; rotate: -7deg; translate: 0 42px; }
+    45% { scale: 1.04; rotate: 0deg; translate: 0 -8px; }
+    100% { scale: .88; rotate: 7deg; translate: 0 -54px; }
+  }
+
+  /* Pricing panels and process steps get a small scroll-linked lift. */
+  main section .glass,
+  main section li[data-scroll-reveal] {
+    animation-name: orbit-panel-scroll;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(block);
+    animation-range: entry 0% cover 38%;
+  }
+  @keyframes orbit-panel-scroll {
+    from { opacity: .35; translate: 0 44px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+
+/* Keep motion smooth and inexpensive on smaller screens and reduced-motion setups. */
+@media (max-width: 700px) {
+  body::after { opacity: .14; background-size: 38px 38px; }
+  main .glass:hover { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-reveal],
+  main > section,
+  .orbit-scroll-scene,
+  main section .glass,
+  main section li[data-scroll-reveal] {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+    rotate: none !important;
+  }
+}
