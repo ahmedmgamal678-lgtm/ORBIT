@@ -66,3 +66,12 @@ body {
     will-change: auto;
   }
 }
+
+.orbit-scroll-scene {
+  transform: translate3d(0, var(--orbit-scroll, 0px), 0) scale(var(--orbit-scale, 1));
+  transition: transform .16s linear;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-scroll-scene { transform: none; transition: none; }
+}
