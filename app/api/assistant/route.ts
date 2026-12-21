@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     return { title, content, score };
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
 
-  if (!ranked.length) return Response.json({ answer: "I couldn't find a saved memory relevant to that question, so I won't guess. Save the information as a memory first, then ask me again.", sources: [] });
+  if (!ranked.length && !gatewayToken && !effectiveApiKey) return Response.json({ answer: "أقدر أساعدك في تنظيم المحادثة، لكن تشغيل الإجابات الذكية العامة يحتاج ربط مزود AI من إعدادات الخادم. حاليًا لم أجد ذكريات مرتبطة بسؤالك.", sources: [], mode: "memory-search" });
 
   const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\n${m.content.slice(0,5000)}`).join("\n\n");
   if (!gatewayToken && !effectiveApiKey) {
