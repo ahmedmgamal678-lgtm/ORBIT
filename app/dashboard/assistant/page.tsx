@@ -60,8 +60,8 @@ export default function Assistant() {
     <form onSubmit={send} className="mt-3 space-y-2">
       {gatewayConfigured ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-xs">
-          <span className="text-emerald-300">Vercel AI Gateway connected</span>
-          <span className="text-mist">Gemini 2.5 Flash Lite · automatic server authentication</span>
+          <span className="text-emerald-300">AI provider configured</span>
+          <span className="text-mist">Secure server-side connection · selected provider</span>
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
@@ -75,7 +75,7 @@ export default function Assistant() {
         <input className="field" placeholder={ready?"Ask about your memories":"Loading your memories…"} disabled={!ready||busy} aria-label="Message" value={text} onChange={e=>setText(e.target.value)}/>
         <button className="btn-primary disabled:opacity-50" disabled={busy||!ready||checkingGateway||(!gatewayConfigured&&!apiKey.trim())||!text.trim()}>Send</button>
       </div>
-      <p className="text-xs text-mist">{gatewayConfigured?"Requests use the project's secured Vercel AI Gateway connection. No key is exposed in the browser.":"Your provider API key is sent securely only to make this request. It is not saved in your account or database."}</p>
+      <p className="text-xs text-mist">{gatewayConfigured?"Requests use the project's configured server-side AI provider. No project key is exposed in the browser.":"Your provider API key is sent securely only to make this request. It is not saved in your account or database."}</p>
     </form>
   </div>;
 }
