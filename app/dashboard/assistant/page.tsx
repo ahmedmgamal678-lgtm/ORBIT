@@ -26,6 +26,7 @@ export default function Assistant() {
   const liveEvents=useRef<RTCDataChannel|null>(null);
   const liveAudio=useRef<HTMLAudioElement|null>(null);
   const [liveVoice,setLiveVoice]=useState(false);
+  const [liveConnecting,setLiveConnecting]=useState(false);
   const [liveStatus,setLiveStatus]=useState("");
   const end=useRef<HTMLDivElement>(null);
   const active=useMemo(()=>chats.find(c=>c.id===activeId) ?? null,[chats,activeId]);
@@ -55,7 +56,8 @@ export default function Assistant() {
   }
 
   async function startLiveVoice(){
-    if(liveVoice)return;
+    if(liveVoice||liveConnecting)return;
+    setLiveConnecting(true);
     if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
       setLiveStatus("المتصفح لا يدعم الاتصال الصوتي المباشر. افتح ORBIT من متصفح حديث وباتصال آمن.");return;
     }
@@ -72,6 +74,10 @@ export default function Assistant() {
       };
       mic.getAudioTracks().forEach(track=>peer!.addTrack(track,mic));
       const channel=peer.createDataChannel("oai-events");liveEvents.current=channel;
+      channel.onopen=()=>{
+        const recent=(chats.find(chat=>chat.id===activeId)?.messages??[]).filter(message=>message.id!=="welcome").slice(-8).map(message=>`${message.role==="user"?"User":"ORBIT"}: ${message.text}`).join("\\n");
+        if(recent)channel.send(JSON.stringify({type:"session.update",session:{instructions:`You are ORBIT. Speak naturally in Egyptian Arabic when the user speaks Arabic, otherwise match their language. Be conversational and concise, allow interruptions, and never claim actions you did not complete. Recent chat context:\\n${recent}`}}));
+      };
       channel.onmessage=(message)=>{
         try{
           const event=JSON.parse(message.data);
@@ -79,10 +85,10 @@ export default function Assistant() {
           if(!transcript)return;
           if(event.type==="conversation.item.input_audio_transcription.completed"){
             const msg:Msg={id:crypto.randomUUID(),role:"user",text:transcript};
-            updateMessages(activeId,[...(chats.find(chat=>chat.id===activeId)?.messages??[]),msg]);
+            appendLiveTranscript("user",transcript);
           }else if(event.type==="response.output_audio_transcript.done"){
             const msg:Msg={id:crypto.randomUUID(),role:"assistant",text:transcript};
-            updateMessages(activeId,[...(chats.find(chat=>chat.id===activeId)?.messages??[]),msg]);
+            appendLiveTranscript("assistant",transcript);
           }
         }catch{/* Ignore non-JSON transport events. */}
       };
@@ -106,7 +112,12 @@ export default function Assistant() {
       liveMic.current?.getTracks().forEach(track=>track.stop());liveMic.current=null;
       liveEvents.current?.close();liveEvents.current=null;
       setLiveVoice(false);setLiveStatus(error instanceof Error?error.message:"فشل الاتصال الصوتي.");
-    }
+    } finally { setLiveConnecting(false); }
+  }
+
+  function appendLiveTranscript(role:"user"|"assistant",transcript:string){
+    const msg:Msg={id:crypto.randomUUID(),role,text:transcript};
+    setChats(old=>old.map(chat=>chat.id===activeId?{...chat,messages:[...chat.messages,msg],updatedAt:Date.now()}:chat));
   }
 
   function updateMessages(id:string,messages:Msg[]) {
@@ -135,7 +146,7 @@ export default function Assistant() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="font-display text-2xl font-semibold">ORBIT Assistant</h1><p className="mt-1 text-sm text-mist">مساعدك الشخصي لتنظيم أفكارك ومهامك ومحادثاتك.</p>{liveStatus?<p className="mt-1 text-xs text-violet-300" role="status">{liveStatus}</p>:null}</div>
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={liveVoice?stopLiveVoice:startLiveVoice} className={liveVoice?"rounded-full border border-rose-400/40 px-4 py-2 text-sm text-rose-300":"rounded-full border border-violet-400/40 px-4 py-2 text-sm text-violet-200 hover:bg-violet-400/10"}>{liveVoice?"إنهاء الصوت":"🎙️ محادثة صوتية مباشرة"}</button>
+        <button disabled={liveConnecting} onClick={liveVoice?stopLiveVoice:startLiveVoice} className={liveVoice?"rounded-full border border-rose-400/40 px-4 py-2 text-sm text-rose-300":"rounded-full border border-violet-400/40 px-4 py-2 text-sm text-violet-200 hover:bg-violet-400/10"}>{liveVoice?"إنهاء الصوت":liveConnecting?"جاري الاتصال...":"🎙️ محادثة صوتية مباشرة"}</button>
         <button onClick={newChat} className="btn-primary">＋ محادثة جديدة</button>
       </div>
     </div>
