@@ -945,3 +945,198 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
     rotate: none;
   }
 }
+
+
+/* GLOBAL CINEMATIC MOTION — preserves the existing ORBIT visual design. */
+:root {
+  --pointer-x: 50vw;
+  --pointer-y: 35vh;
+  --scroll-progress: 0;
+  --scroll-velocity: 0px;
+}
+html { scroll-behavior: smooth; }
+body { perspective: 1400px; transform-style: preserve-3d; }
+body::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: .82;
+  background:
+    radial-gradient(560px circle at var(--pointer-x) var(--pointer-y), rgba(139,92,246,.16), transparent 62%),
+    radial-gradient(780px circle at calc(100% - var(--pointer-x) * .35) calc(100% - var(--pointer-y) * .25), rgba(59,130,246,.075), transparent 68%);
+  mix-blend-mode: screen;
+  transition: opacity .35s ease;
+}
+body > * { position: relative; z-index: 1; }
+.orbit-pointer-aura {
+  position: fixed;
+  z-index: 999;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(196,181,253,.42);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .45;
+  transform: translate3d(calc(var(--pointer-x) - 50%), calc(var(--pointer-y) - 50%), 0);
+  box-shadow: 0 0 28px rgba(139,92,246,.24), inset 0 0 12px rgba(96,165,250,.12);
+  transition: width .25s ease, height .25s ease, opacity .25s ease;
+}
+body:has(a:hover) .orbit-pointer-aura,
+body:has(button:hover) .orbit-pointer-aura { width: 58px; height: 58px; opacity: .8; }
+
+@keyframes orbit-ambient-float {
+  0%,100% { translate: 0 0; }
+  50% { translate: 0 -13px; }
+}
+@keyframes orbit-light-sweep {
+  0% { background-position: -180% 0; }
+  100% { background-position: 180% 0; }
+}
+@keyframes orbit-section-glow {
+  0%,100% { opacity: .42; scale: .9; }
+  50% { opacity: .9; scale: 1.12; }
+}
+
+/* The entire page responds to scroll position, not only the hero scene. */
+main > section {
+  --section-progress: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+main > section::before {
+  transform: translate3d(calc(var(--section-progress) * -26px), calc(var(--section-progress) * 34px), 0);
+  animation: orbit-section-glow 8s ease-in-out infinite;
+}
+main > section > * {
+  translate: 0 calc(var(--section-progress) * -28px);
+  transition: translate .12s linear;
+}
+main > section h1,
+main > section h2 {
+  text-wrap: balance;
+  text-shadow: 0 8px 42px rgba(139,92,246,.16);
+}
+main > section h2,
+main > section h3 { transition: letter-spacing .5s ease, text-shadow .5s ease; }
+main > section:hover h2 { letter-spacing: -.035em; text-shadow: 0 0 34px rgba(139,92,246,.32); }
+
+/* Cards have real pointer tracking, depth, light reflection and kinetic hover. */
+main .glass,
+main article,
+main details,
+main .orbit-cinema-chip {
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  position: relative;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+  background-image:
+    radial-gradient(360px circle at var(--mouse-x) var(--mouse-y), rgba(167,139,250,.16), transparent 48%),
+    linear-gradient(125deg, rgba(255,255,255,.055), transparent 38%, rgba(139,92,246,.045));
+  transition: transform .5s cubic-bezier(.16,1,.3,1), border-color .4s ease, box-shadow .5s ease, filter .4s ease;
+}
+main .glass:hover,
+main article:hover,
+main details:hover {
+  transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translate3d(0,-12px,28px) scale(1.025);
+  filter: brightness(1.13) saturate(1.14);
+  box-shadow: 0 34px 90px -34px rgba(124,58,237,.72), 0 0 0 1px rgba(196,181,253,.24);
+}
+main .glass::before,
+main article::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 15%, rgba(255,255,255,.22) 48%, transparent 78%);
+  background-size: 230% 100%;
+  transition: opacity .35s ease;
+}
+main .glass:hover::before,
+main article:hover::before {
+  opacity: 1;
+  animation: orbit-light-sweep 1.1s ease both;
+}
+
+/* All controls and navigation get a visible response to the pointer. */
+.btn, header, nav, footer a, main a:not(.btn), summary {
+  transform-style: preserve-3d;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), color .3s ease, filter .3s ease, text-shadow .3s ease;
+}
+.btn:hover {
+  transform: translateY(-5px) scale(1.055);
+  filter: brightness(1.2) saturate(1.2);
+  box-shadow: 0 18px 42px rgba(139,92,246,.42), 0 0 28px rgba(96,165,250,.18);
+}
+header, nav { backdrop-filter: blur(22px); }
+header:hover, nav:hover { transform: translate3d(0,0,8px); }
+footer { position: relative; overflow: hidden; }
+footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 60%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(167,139,250,.9), transparent);
+  animation: orbit-footer-scan 7s ease-in-out infinite alternate;
+}
+@keyframes orbit-footer-scan { to { left: 70%; } }
+
+/* Hero, cinema sphere and orbiting nodes remain animated even between scrolls. */
+.orbit-scroll-scene { transform-style: preserve-3d; filter: drop-shadow(0 28px 70px rgba(96,165,250,.2)); }
+.orbit-scroll-scene > circle { transition: stroke .4s ease, opacity .4s ease; }
+.orbit-cinema-visual { transform-style: preserve-3d; }
+.orbit-cinema-sphere { animation: orbit-ambient-float 5.2s ease-in-out infinite; }
+.orbit-cinema-halo { animation: orbit-halo-spin 26s linear infinite; }
+.orbit-halo-two { animation-direction: reverse; animation-duration: 34s; }
+@keyframes orbit-halo-spin { to { rotate: 360deg; } }
+.orbit-cinema-chip { animation: orbit-ambient-float 4.5s ease-in-out infinite; }
+.chip-ideas { animation-delay: -1.1s; }
+.chip-tasks { animation-delay: -2.2s; }
+.chip-search { animation-delay: -3.3s; }
+
+/* Page-wide scroll depth for content blocks and lists. */
+@supports (animation-timeline: view()) {
+  main > section:not(.orbit-cinema) > h2,
+  main > section:not(.orbit-cinema) > div,
+  main > section:not(.orbit-cinema) > ol {
+    animation: orbit-content-arrive linear both;
+    animation-timeline: view(block);
+    animation-range: entry 0% cover 48%;
+  }
+  @keyframes orbit-content-arrive {
+    from { opacity: .35; translate: 0 76px; scale: .975; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+  }
+  main article[data-scroll-reveal],
+  main li[data-scroll-reveal] {
+    animation: orbit-stagger-arrive linear both;
+    animation-timeline: view(block);
+    animation-range: entry 0% cover 55%;
+  }
+  @keyframes orbit-stagger-arrive {
+    from { opacity: .25; translate: 0 68px; rotate: -1.5deg; }
+    to { opacity: 1; translate: 0 0; rotate: 0deg; }
+  }
+}
+
+@media (max-width: 760px) {
+  .orbit-pointer-aura { display: none; }
+  main .glass:hover, main article:hover, main details:hover {
+    transform: translate3d(0,-5px,0) scale(1.01);
+  }
+  main > section > * { translate: 0 calc(var(--section-progress) * -12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, .orbit-pointer-aura, footer::before { display: none !important; }
+  main > section > *, main > section::before { translate: none !important; transform: none !important; }
+  .orbit-cinema-sphere, .orbit-cinema-halo, .orbit-cinema-chip { animation: none !important; }
+}
