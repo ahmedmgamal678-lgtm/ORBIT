@@ -1528,3 +1528,40 @@ body::before {
 .orbit-cinema::after {
   background: none !important;
 }
+
+
+/* GLOBAL BLACK THEME: color stays on the sphere, never in the page backdrop. */
+html, body {
+  background: #000 !important;
+  background-image: none !important;
+}
+body {
+  background-color: #000 !important;
+  animation: none !important;
+}
+body::before,
+body::after,
+main > section::before {
+  background: none !important;
+  opacity: 0 !important;
+  box-shadow: none !important;
+}
+.orbit-cinema,
+.orbit-cinema-sticky {
+  background: #000 !important;
+}
+.orbit-cinema::before,
+.orbit-cinema::after {
+  background: none !important;
+  opacity: 0 !important;
+}
+/* Keep the sphere purple, with light and shading on its surface only. */
+.orbit-cinema-sphere {
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255,255,255,.92), rgba(216,206,255,.42) 8%, transparent 28%),
+    radial-gradient(circle at 38% 34%, #9568ff 0%, #5b45c5 38%, #20204b 72%, #080914 100%) !important;
+  box-shadow:
+    inset -30px -28px 68px rgba(0,0,0,.68),
+    inset 12px 12px 34px rgba(255,255,255,.2),
+    inset 0 0 28px rgba(157,125,255,.18) !important;
+}
