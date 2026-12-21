@@ -1,8 +1,32 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
+
+type ConnectionStatus = {
+  storage: "database" | "unavailable";
+  database: boolean;
+  authentication: boolean;
+  aiProvider: boolean;
+};
 
 export default function Settings() {
   const { memories, tasks, notify } = useStore();
+  const [status, setStatus] = useState<ConnectionStatus | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/system/status", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not check connection status");
+        return response.json();
+      })
+      .then((data: ConnectionStatus) => { if (active) setStatus(data); })
+      .catch(() => {
+        if (active) setStatus({ storage: "unavailable", database: false, authentication: false, aiProvider: false });
+      });
+    return () => { active = false; };
+  }, []);
+
   function exportData() {
     const blob = new Blob([JSON.stringify({ memories, tasks }, null, 2)], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "orbit-export.json" });
@@ -10,12 +34,14 @@ export default function Settings() {
     URL.revokeObjectURL(a.href);
     notify("success", "Export downloaded");
   }
+
   const rows = [
-    ["Storage", "This browser only (local storage)"],
-    ["Database", "Not connected"],
-    ["Authentication", "Not connected. The login pages do not verify accounts yet."],
-    ["AI provider", "Not connected. The assistant searches your memories only."],
+    ["Storage", status ? (status.database ? "Neon database (cloud storage)" : "Connection unavailable") : "Checking…"],
+    ["Database", status ? (status.database ? "Connected" : "Not connected") : "Checking…"],
+    ["Authentication", status ? (status.authentication ? "Neon Auth connected" : "Not connected") : "Checking…"],
+    ["AI provider", status ? (status.aiProvider ? "Provider configured" : "Not connected. The assistant searches your memories only.") : "Checking…"],
   ];
+
   return (
     <div>
       <h1 className="font-display text-2xl font-semibold">Settings</h1>
