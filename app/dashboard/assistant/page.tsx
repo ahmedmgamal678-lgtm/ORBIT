@@ -77,9 +77,9 @@ export default function Assistant() {
       <button onClick={newChat} className="btn-primary">＋ محادثة جديدة</button>
     </div>
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
-      <aside className="glass max-h-44 overflow-y-auto rounded-2xl p-3 lg:max-h-none">
+      <aside className="max-h-44 overflow-y-auto p-1 lg:max-h-none">
         <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-widest text-zinc-500">محادثاتك</p>
-        <div className="space-y-1">{chats.map(c=><div key={c.id} className={`flex items-center gap-1 rounded-xl ${c.id===activeId?"bg-white/10":"hover:bg-white/5"}`}>
+        <div className="space-y-1">{chats.map(c=><div key={c.id} className={`flex items-center gap-1 border-b border-white/5 ${c.id===activeId?"text-white":"text-zinc-400 hover:text-white"}`}>
           <button onClick={()=>setActiveId(c.id)} className="min-w-0 flex-1 truncate px-3 py-2.5 text-left text-sm">{c.title}</button>
           <button onClick={()=>removeChat(c.id)} aria-label="حذف المحادثة" className="px-2 text-zinc-500 hover:text-red-400">×</button>
         </div>)}</div>
@@ -93,7 +93,7 @@ export default function Assistant() {
           </div>)}
           {busy?<p className="text-sm text-mist">ORBIT بيفكر…</p>:null}<div ref={end}/>
         </div>
-        <form onSubmit={send} className="mt-3 flex items-end gap-2 pt-3">
+        <form onSubmit={send} className="mt-3 flex items-end gap-2 pt-3">\n          <button type="button" onClick={toggleVoiceInput} disabled={!ready||busy} aria-label={listening?"إيقاف الاستماع":"ابدأ التحدث"} title={listening?"إيقاف الاستماع":"ابدأ التحدث"} className={`h-11 shrink-0 px-3 text-sm ${listening?"text-red-400":"text-zinc-300 hover:text-white"}`}>{listening?"■":"🎙️"}</button>
           <textarea className="field min-h-12 resize-y" rows={2} placeholder={ready?"اكتب اللي محتاجه…":"جاري تحميل بياناتك…"} disabled={!ready||busy} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} aria-label="رسالتك"/>
           <button className="btn-primary h-11 shrink-0" disabled={busy||!ready||!text.trim()}>إرسال</button>
         </form>
