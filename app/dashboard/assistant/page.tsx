@@ -84,7 +84,7 @@ export default function Assistant() {
       const channel=peer.createDataChannel("oai-events");liveEvents.current=channel;
       channel.onopen=()=>{
         const recent=(chats.find(chat=>chat.id===activeId)?.messages??[]).filter(message=>message.id!=="welcome").slice(-8).map(message=>`${message.role==="user"?"User":"ORBIT"}: ${message.text}`).join("\\n");
-        if(recent)channel.send(JSON.stringify({type:"session.update",session:{instructions:`You are ORBIT in ${MODES.find(item=>item.id===mode)?.name} (${mode}) mode. Speak naturally in Egyptian Arabic when the user speaks Arabic, otherwise match their language. Be conversational and concise, allow interruptions, and never claim actions you did not complete. Recent chat context:\\n${recent}`}}));
+        channel.send(JSON.stringify({type:"session.update",session:{instructions:`You are ORBIT in ${MODES.find(item=>item.id===mode)?.name} (${mode}) mode. Speak naturally in Egyptian Arabic when the user speaks Arabic, otherwise match their language. Be conversational and concise, allow interruptions, and never claim actions you did not complete. ${recent ? `Recent chat context:\\n${recent}` : ""}`}}));
       };
       channel.onmessage=(message)=>{
         try{
