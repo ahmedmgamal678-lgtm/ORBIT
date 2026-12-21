@@ -520,14 +520,14 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: --orbit-cinema-progress;
-    animation-range: entry 0% exit 100%;
+    animation-range: entry 100% exit 0%;
   }
-  .orbit-cinema-sticky { animation-name: cinema-camera; }
+  main > section.orbit-cinema > .orbit-cinema-sticky { animation-name: cinema-camera; }
   .orbit-cinema-sphere { animation-name: cinema-sphere; }
   .orbit-cinema-visual { animation-name: cinema-visual; }
   .orbit-cinema-copy-left { animation-name: cinema-copy-left; }
   .orbit-cinema-copy-right { animation-name: cinema-copy-right; }
-  .orbit-cinema-chip { animation-name: cinema-chip; animation-range: entry 8% exit 88%; }
+  .orbit-cinema-chip { animation-name: cinema-chip; }
   .chip-ideas, .chip-search { animation-name: cinema-chip-right; }
   .chip-tasks { animation-name: cinema-chip-left; }
   .orbit-sphere-line.line-one { animation-name: cinema-ring-one; }
