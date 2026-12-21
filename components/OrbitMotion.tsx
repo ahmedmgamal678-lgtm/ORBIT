@@ -57,6 +57,9 @@ export function OrbitMotion() {
         const progress = Math.max(-1, Math.min(1, distance));
         section.style.setProperty("--section-progress", progress.toFixed(3));
         section.style.setProperty("--section-depth", `${Math.abs(progress) * 34}px`);
+        section.style.setProperty("--section-shift", `${-progress * 28}px`);
+        section.style.setProperty("--section-x", `${-progress * 26}px`);
+        section.style.setProperty("--section-y", `${progress * 34}px`);
       });
 
       if (Math.abs(targetX - pointerX) > .3 || Math.abs(targetY - pointerY) > .3 || Math.abs(scrollVelocity) > .3) {
