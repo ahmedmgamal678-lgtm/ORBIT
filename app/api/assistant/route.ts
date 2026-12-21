@@ -11,9 +11,16 @@ export async function POST(req: Request) {
   const userId = await currentUserId();
   if (!userId) return Response.json({ error: "Please sign in again." }, { status: 401 });
 
-  let body: { question?: unknown; provider?: unknown; apiKey?: unknown };
+  let body: { question?: unknown; provider?: unknown; apiKey?: unknown; history?: unknown };
   try { body = await req.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
   const question = clean(body.question, 2000);
+  const history = Array.isArray(body.history) ? body.history.slice(-12).flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const role = row.role === "assistant" ? "assistant" : row.role === "user" ? "user" : null;
+    const text = clean(row.text, 2000);
+    return role && text ? [{ role, content: text }] : [];
+  }) : [];
   const gatewayToken = process.env.AI_GATEWAY_API_KEY || "";
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
   const providerKeys: Record<Provider, string> = { openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
@@ -36,7 +43,7 @@ export async function POST(req: Request) {
     return Response.json({ answer: `لقيت المعلومات دي في ذكرياتك المحفوظة:\\n\\n${excerpts}\\n\\nدي نتائج بحث من بيانات ORBIT المحفوظة، مش إجابة مولّدة بالذكاء الاصطناعي.`, sources: ranked.slice(0,5).map(m=>m.title), mode: "memory-search" });
   }
 
-  const system = "You are ORBIT, a private knowledge assistant. Answer the user's question using ONLY the supplied saved memories. Do not invent facts or use outside knowledge as if it came from the user's data. If the memories do not contain the answer, say so clearly. Be concise and cite relevant memory titles in your answer.\n\nSAVED MEMORIES:\n"+context;
+  const system = "You are ORBIT, a capable personal assistant. Speak naturally in the user's language. Use recent conversation for continuity. You may use saved memories as personal context, but distinguish remembered facts from general knowledge. Never claim to have performed an external action unless a connected tool confirms it. For publishing, sending, purchases, or other consequential actions, prepare a draft and ask for confirmation before execution. Be honest about unavailable integrations.\\n\\nSAVED MEMORIES:\\n"+context;
   const controller = new AbortController();
   const timeout = setTimeout(()=>controller.abort(),25000);
   try {
@@ -50,7 +57,7 @@ export async function POST(req: Request) {
           model: "google/gemini-2.5-flash-lite",
           temperature: 0.2,
           max_tokens: 1200,
-          messages: [{ role: "system", content: system }, { role: "user", content: question }],
+          messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
         }),
       });
       const gatewayData = await gatewayResponse.json().catch(() => ({}));
@@ -63,17 +70,17 @@ export async function POST(req: Request) {
       }
       answer = gatewayData.choices?.[0]?.message?.content ?? "";
     } else if (provider === "openai") {
-      const r = await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Authorization":`Bearer ${effectiveApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0.2,messages:[{role:"system",content:system},{role:"user",content:question}]})});
+      const r = await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Authorization":`Bearer ${effectiveApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0.2,messages:[{role:"system",content:system},...history,{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The OpenAI API key was rejected. Check the key and try again.":"The OpenAI request failed. Check your provider account and try again."},{status:502});
       answer = data.choices?.[0]?.message?.content ?? "";
     } else if (provider === "anthropic") {
-      const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":effectiveApiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:1200,system,messages:[{role:"user",content:question}]})});
+      const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":effectiveApiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:1200,system,messages:[...history,{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The Anthropic API key was rejected. Check the key and try again.":"The Anthropic request failed. Check your provider account and try again."},{status:502});
       answer = data.content?.filter((x:{type:string})=>x.type==="text").map((x:{text:string})=>x.text).join("\n") ?? "";
     } else {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":effectiveApiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:question}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":effectiveApiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[...history.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),{role:"user",parts:[{text:question}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===400||r.status===403?"The Gemini API key was rejected or does not have access. Check the key and try again.":"The Gemini request failed. Check your provider account and try again."},{status:502});
       answer = data.candidates?.[0]?.content?.parts?.map((x:{text?:string})=>x.text??"").join("\n") ?? "";
