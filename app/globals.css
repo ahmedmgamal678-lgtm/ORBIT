@@ -39,39 +39,51 @@ body {
 @media (prefers-reduced-motion: reduce) { .page-in, .skeleton { animation: none; } }
 
 
-/* Scroll-triggered storytelling */
-[data-scroll-reveal] {
-  opacity: 0;
-  transform: translate3d(0, 34px, 0) scale(.985);
-  filter: blur(5px);
-  transition: opacity .75s ease, transform .85s cubic-bezier(.2,.75,.25,1), filter .75s ease;
-  will-change: opacity, transform, filter;
-}
-[data-scroll-reveal].is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0);
-}
-.grid [data-scroll-reveal]:nth-child(2) { transition-delay: .08s; }
-.grid [data-scroll-reveal]:nth-child(3) { transition-delay: .16s; }
-.grid [data-scroll-reveal]:nth-child(4) { transition-delay: .24s; }
-.grid [data-scroll-reveal]:nth-child(5) { transition-delay: .32s; }
-.grid [data-scroll-reveal]:nth-child(6) { transition-delay: .4s; }
-@media (prefers-reduced-motion: reduce) {
-  [data-scroll-reveal] {
+/* Native CSS scroll-driven storytelling — no JavaScript required */
+@keyframes orbit-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 42px, 0) scale(.975);
+    filter: blur(7px);
+  }
+  to {
     opacity: 1;
-    transform: none;
-    filter: none;
-    transition: none;
-    will-change: auto;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
   }
 }
 
-.orbit-scroll-scene {
-  transform: translate3d(0, var(--orbit-scroll, 0px), 0) scale(var(--orbit-scale, 1));
-  transition: transform .16s linear;
-  transform-origin: center;
+@keyframes orbit-hero-scroll {
+  0% { transform: translate3d(0, 26px, 0) scale(.96); }
+  50% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(0, -26px, 0) scale(1.035); }
 }
+
+@supports (animation-timeline: view()) {
+  main section,
+  main article,
+  main [data-scroll-reveal] {
+    animation: orbit-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 38%;
+  }
+
+  .orbit-scroll-scene {
+    animation: orbit-hero-scroll linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+    transform-origin: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .orbit-scroll-scene { transform: none; transition: none; }
+  main section,
+  main article,
+  main [data-scroll-reveal],
+  .orbit-scroll-scene {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
 }
