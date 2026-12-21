@@ -3,13 +3,11 @@ import { Page } from "@/components/Page";
 import { OrbitHero } from "@/components/OrbitHero";
 import { Pricing } from "@/components/Pricing";
 import { Faq } from "@/components/Faq";
-import { ScrollMotion } from "@/components/ScrollMotion";
 import { features, steps } from "@/lib/content";
 
 export default function Home() {
   return (
     <Page>
-      <ScrollMotion>
       <section data-scroll-reveal className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-10 pt-16 md:grid-cols-2 md:pt-24">
         <div>
           <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
@@ -80,7 +78,6 @@ export default function Home() {
         <h2 className="mb-10 text-center font-display text-3xl font-semibold">Questions, answered</h2>
         <Faq />
       </section>
-      </ScrollMotion>
     </Page>
   );
 }
