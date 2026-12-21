@@ -41,10 +41,10 @@ export default function Home() {
               <span className="orbit-sphere-line line-two" />
               <span className="orbit-sphere-line line-three" />
             </div>
-            <div className="orbit-cinema-chip chip-notes"><b>01</b><span>MEMORIES</span></div>
-            <div className="orbit-cinema-chip chip-ideas"><b>02</b><span>IDEAS</span></div>
-            <div className="orbit-cinema-chip chip-tasks"><b>03</b><span>TASKS</span></div>
-            <div className="orbit-cinema-chip chip-search"><b>04</b><span>ANSWERS</span></div>
+            <div className="orbit-cinema-track track-memory"><div className="orbit-cinema-chip chip-notes"><b>01</b><span>MEMORIES</span></div></div>
+            <div className="orbit-cinema-track track-ideas"><div className="orbit-cinema-chip chip-ideas"><b>02</b><span>IDEAS</span></div></div>
+            <div className="orbit-cinema-track track-tasks"><div className="orbit-cinema-chip chip-tasks"><b>03</b><span>TASKS</span></div></div>
+            <div className="orbit-cinema-track track-answers"><div className="orbit-cinema-chip chip-search"><b>04</b><span>ANSWERS</span></div></div>
           </div>
           <div className="orbit-cinema-copy orbit-cinema-copy-right">
             <span className="orbit-kicker">ONE PLACE. EVERY THOUGHT.</span>
