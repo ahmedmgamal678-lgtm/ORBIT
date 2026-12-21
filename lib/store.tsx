@@ -6,7 +6,7 @@ export type MemoryInput = { title: string; content: string; category: string; ta
 type Toast = { id: number; kind: "success" | "error"; text: string };
 export const CATEGORIES = ["Ideas", "Work", "Personal", "Learning"];
 export function score(m: Memory, q: string) {
- const words=q.toLowerCase().split(/\\s+/).filter(w=>w.length>1); if(!words.length)return 1;
+ const words=q.toLowerCase().split(/\s+/).filter(w=>w.length>1); if(!words.length)return 1;
  const t=m.title.toLowerCase(),c=m.content.toLowerCase(),g=m.tags.join(" ").toLowerCase();
  return words.reduce((s,w)=>s+(t.includes(w)?3:0)+(g.includes(w)?2:0)+(c.includes(w)?1:0),0);
 }
