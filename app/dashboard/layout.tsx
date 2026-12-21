@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { StoreProvider } from "@/lib/store";
+import { AuthGate } from "@/components/AuthGate";
 import { Sidebar } from "@/components/dash/Sidebar";
 import { Toasts } from "@/components/dash/Toasts";
 import { Icon } from "@/components/dash/Icon";
@@ -17,6 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   return (
+    <AuthGate>
     <StoreProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
         <aside className="sticky top-0 hidden h-screen border-r border-white/10 bg-black/40 lg:block"><Sidebar /></aside>
@@ -41,5 +43,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
       <Toasts />
     </StoreProvider>
+    </AuthGate>
   );
 }
