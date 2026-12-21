@@ -39,81 +39,212 @@ body {
 @media (prefers-reduced-motion: reduce) { .page-in, .skeleton { animation: none; } }
 
 
-/* Strong CSS-only scroll storytelling */
-@keyframes orbit-reveal-strong {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 170px, 0) scale(.86);
-    filter: blur(16px);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
-  }
-}
-@keyframes orbit-image-strong {
-  0% {
-    opacity: .35;
-    transform: translate3d(0, 110px, 0) scale(.72) rotate(-6deg);
-    filter: blur(12px) saturate(.55);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, -24px, 0) scale(1.08) rotate(0);
-    filter: blur(0) saturate(1.2);
-  }
-}
-@keyframes orbit-progress-strong {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-@supports (animation-timeline: view()) {
-  main section,
-  main article[data-scroll-reveal],
-  main li[data-scroll-reveal] {
-    animation: orbit-reveal-strong linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 42%;
-    will-change: opacity, transform, filter;
-  }
 
-  main section img,
-  main section picture,
-  main section .orbit-scroll-scene {
-    animation: orbit-image-strong linear both;
+/* ORBIT motion system — ambient motion, interactive depth and scroll-linked movement */
+:root {
+  --orbit-violet: 139, 92, 246;
+  --orbit-blue: 96, 165, 250;
+  --orbit-lime: 163, 230, 53;
+}
+html { scroll-behavior: smooth; }
+body { position: relative; isolation: isolate; }
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .28;
+  background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+  animation: orbit-grid-drift 28s linear infinite;
+}
+@keyframes orbit-grid-drift { from { background-position: 0 0; } to { background-position: 54px 54px; } }
+@keyframes ambient-glow {
+  0%,100% { background-position: 0% 0%, 100% 100%, 50% 0%; }
+  50% { background-position: 18% 24%, 78% 70%, 65% 30%; }
+}
+body {
+  background-size: 160% 160%, 160% 160%, 200% 200%;
+  animation: ambient-glow 22s ease-in-out infinite;
+}
+@keyframes orbit-float {
+  0%,100% { transform: translate3d(0,0,0); }
+  50% { transform: translate3d(0,-12px,0); }
+}
+@keyframes orbit-breathe {
+  0%,100% { opacity: .55; filter: blur(24px); }
+  50% { opacity: .95; filter: blur(38px); }
+}
+@keyframes orbit-shine {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+@keyframes orbit-ring-pulse {
+  0%,100% { box-shadow: 0 0 0 1px rgba(139,92,246,.16), 0 0 28px rgba(139,92,246,.08); }
+  50% { box-shadow: 0 0 0 1px rgba(96,165,250,.38), 0 0 54px rgba(139,92,246,.22); }
+}
+@keyframes orbit-text-glow {
+  0%,100% { text-shadow: 0 0 0 rgba(139,92,246,0); }
+  50% { text-shadow: 0 0 24px rgba(139,92,246,.35); }
+}
+@keyframes orbit-dot {
+  0%,100% { opacity: .45; transform: scale(.8); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+/* Hero is always visibly alive, even before the user scrolls. */
+.orbit-scroll-scene {
+  overflow: visible;
+  animation: orbit-float 6s ease-in-out infinite;
+  filter: drop-shadow(0 18px 45px rgba(96,165,250,.12));
+}
+.orbit-scroll-scene > circle:first-of-type { animation: orbit-ring-pulse 5s ease-in-out infinite; }
+.orbit-scroll-scene > circle:nth-of-type(2) { animation: orbit-ring-pulse 7s ease-in-out infinite reverse; }
+.orbit-scroll-scene > circle:nth-of-type(3) { animation: orbit-ring-pulse 9s ease-in-out infinite; }
+.orbit-scroll-scene > circle:nth-of-type(4) { animation: orbit-core-pulse 4s ease-in-out infinite; }
+@keyframes orbit-core-pulse { 0%,100% { opacity:.78; } 50% { opacity:1; filter: drop-shadow(0 0 22px rgba(139,92,246,.9)); } }
+.orbit-a { animation: spin-slow 38s linear infinite, orbit-float 5s ease-in-out infinite; }
+.orbit-b { animation: spin-rev 56s linear infinite, orbit-float 6.5s ease-in-out infinite; }
+.orbit-c { animation: spin-slow 80s linear infinite, orbit-float 8s ease-in-out infinite; }
+
+/* Every landing section gets a soft entrance and a moving ambient highlight. */
+main > section {
+  position: relative;
+  isolation: isolate;
+}
+main > section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(72vw, 680px);
+  height: 220px;
+  left: 50%;
+  top: 15%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(ellipse, rgba(139,92,246,.10), transparent 68%);
+  opacity: .65;
+  animation: orbit-breathe 9s ease-in-out infinite;
+}
+main > section:nth-of-type(even)::before {
+  background: radial-gradient(ellipse, rgba(59,130,246,.11), transparent 68%);
+  animation-delay: -4s;
+}
+
+/* Cards, feature tiles, pricing panels and FAQ rows react to pointer movement. */
+main .glass,
+main article,
+main li[data-scroll-reveal],
+main details {
+  transition: transform .55s cubic-bezier(.2,.8,.2,1), border-color .45s ease, background-color .45s ease, box-shadow .55s ease, filter .45s ease;
+}
+main .glass {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(125deg, rgba(255,255,255,.055), transparent 38%, rgba(139,92,246,.045));
+  animation: orbit-card-breathe 8s ease-in-out infinite;
+}
+@keyframes orbit-card-breathe {
+  0%,100% { border-color: rgba(255,255,255,.10); }
+  50% { border-color: rgba(139,92,246,.22); }
+}
+main .glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.075) 48%, transparent 72%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  background-position: -220% 0;
+  transition: background-position .9s ease;
+}
+main .glass:hover::after { background-position: 220% 0; }
+main .glass:hover {
+  transform: translateY(-9px) scale(1.012);
+  border-color: rgba(167,139,250,.48);
+  box-shadow: 0 22px 70px -35px rgba(139,92,246,.65);
+}
+main article:nth-child(3n + 1) { animation-delay: -.8s; }
+main article:nth-child(3n + 2) { animation-delay: -2.4s; }
+main article:nth-child(3n) { animation-delay: -4s; }
+main details:hover { background: rgba(255,255,255,.035); padding-left: 30px; padding-right: 30px; }
+main details[open] { background: rgba(139,92,246,.07); }
+main details summary span { transition: transform .35s ease, color .35s ease; }
+main details[open] summary span { color: #a78bfa; transform: rotate(135deg) scale(1.2); }
+
+/* Buttons have lift, glow and a moving highlight. */
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform .25s ease, box-shadow .35s ease, filter .35s ease, background-color .35s ease;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.22) 50%, transparent 75%);
+  transform: translateX(-130%);
+  transition: transform .65s ease;
+}
+.btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(139,92,246,.24); }
+.btn:hover::after { transform: translateX(130%); }
+.btn:active { transform: translateY(0) scale(.97); }
+
+/* Navigation and footer feel connected to the moving interface. */
+header, nav {
+  transition: background-color .4s ease, border-color .4s ease, box-shadow .4s ease;
+}
+header:hover, nav:hover {
+  border-color: rgba(167,139,250,.28);
+  box-shadow: 0 12px 40px rgba(0,0,0,.16);
+}
+a:not(.btn) { transition: color .25s ease, opacity .25s ease, text-shadow .25s ease; }
+a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
+
+/* True scroll-linked motion where supported; no hidden-at-rest content. */
+@supports (animation-timeline: view()) {
+  main > section {
+    animation: section-scroll-drift linear both;
     animation-timeline: view();
     animation-range: entry 0% exit 100%;
-    transform-origin: center;
-    will-change: opacity, transform, filter;
   }
-
-  body::before {
-    content: "";
-    position: fixed;
-    z-index: 10000;
-    inset: 0 auto auto 0;
-    width: 100%;
-    height: 6px;
-    background: linear-gradient(90deg, #8b5cf6 0%, #60a5fa 48%, #a3e635 100%);
-    box-shadow: 0 0 18px rgba(139, 92, 246, .8);
-    transform: scaleX(0);
-    transform-origin: left center;
-    animation: orbit-progress-strong linear both;
-    animation-timeline: scroll(root block);
+  @keyframes section-scroll-drift {
+    0% { --section-shift: 34px; }
+    100% { --section-shift: -34px; }
+  }
+  main > section > * {
+    animation: content-scroll-shift linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+  @keyframes content-scroll-shift {
+    0% { translate: 0 34px; }
+    100% { translate: 0 -26px; }
+  }
+  main > section .orbit-scroll-scene {
+    animation: orbit-scroll-parallax linear both, orbit-float 6s ease-in-out infinite;
+    animation-timeline: view(), auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  @keyframes orbit-scroll-parallax {
+    0% { scale: .88; rotate: -4deg; }
+    100% { scale: 1.12; rotate: 4deg; }
   }
 }
+@media (hover: none) {
+  main .glass:active { transform: scale(.985); }
+  .btn:active { filter: brightness(1.15); }
+}
 @media (prefers-reduced-motion: reduce) {
-  main section,
-  main article[data-scroll-reveal],
-  main li[data-scroll-reveal],
-  main section img,
-  main section picture,
-  main section .orbit-scroll-scene,
-  body::before {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-    filter: none;
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }
