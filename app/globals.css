@@ -39,48 +39,66 @@ body {
 @media (prefers-reduced-motion: reduce) { .page-in, .skeleton { animation: none; } }
 
 
-/* Native CSS scroll-driven storytelling — no JavaScript required */
+/* Scroll-driven motion: visible section reveals + page progress */
 @keyframes orbit-reveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 42px, 0) scale(.975);
-    filter: blur(7px);
+  0% {
+    opacity: .15;
+    transform: translate3d(0, 88px, 0) scale(.94);
+    filter: blur(10px);
   }
-  to {
+  100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     filter: blur(0);
   }
 }
 
-@keyframes orbit-hero-scroll {
-  0% { transform: translate3d(0, 26px, 0) scale(.96); }
-  50% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(0, -26px, 0) scale(1.035); }
+@keyframes orbit-parallax {
+  0% { transform: translate3d(0, 54px, 0) scale(.88) rotate(-3deg); }
+  100% { transform: translate3d(0, -34px, 0) scale(1.08) rotate(3deg); }
+}
+
+@keyframes orbit-page-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 @supports (animation-timeline: view()) {
-  main section,
-  main article,
-  main [data-scroll-reveal] {
+  main [data-scroll-reveal],
+  main article[data-scroll-reveal] {
     animation: orbit-reveal linear both;
     animation-timeline: view();
-    animation-range: entry 0% cover 38%;
+    animation-range: entry 0% entry 100%;
+    will-change: opacity, transform, filter;
   }
 
   .orbit-scroll-scene {
-    animation: orbit-hero-scroll linear both;
+    animation: orbit-parallax linear both;
     animation-timeline: view();
-    animation-range: cover 0% cover 100%;
+    animation-range: entry 0% exit 100%;
     transform-origin: center;
+    will-change: transform;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    z-index: 1000;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, #8b5cf6, #60a5fa, #a3e635);
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: orbit-page-progress linear both;
+    animation-timeline: scroll(root block);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  main section,
-  main article,
   main [data-scroll-reveal],
-  .orbit-scroll-scene {
+  .orbit-scroll-scene,
+  body::before {
     animation: none !important;
     opacity: 1;
     transform: none;
