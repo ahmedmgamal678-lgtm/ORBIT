@@ -10,10 +10,12 @@ export const CAT_STYLE: Record<string, string> = {
 };
 
 export function fmt(ts: number) {
-  return new Date(ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const date = new Date(ts);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function MemoryCard({ m, onEdit, onDelete, onTag }: { m: Memory; onEdit: (m: Memory) => void; onDelete: (m: Memory) => void; onTag?: (t: string) => void }) {
+  const tags = Array.isArray(m.tags) ? m.tags : [];
   return (
     <li className="glass group flex flex-col rounded-2xl p-5 transition-colors hover:border-violet/40">
       <div className="flex items-start justify-between gap-3">
@@ -22,12 +24,10 @@ export function MemoryCard({ m, onEdit, onDelete, onTag }: { m: Memory; onEdit: 
       </div>
       <p className="mt-2 line-clamp-4 flex-1 whitespace-pre-line text-sm text-mist">{m.content}</p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        {m.tags.map((t) => (
-          <button key={t} onClick={() => onTag?.(t)} className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-mist hover:text-white">#{t}</button>
-        ))}
+        {tags.map((t) => <button key={t} onClick={() => onTag?.(t)} className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-mist hover:text-white">#{t}</button>)}
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-zinc-500">
-        <time dateTime={new Date(m.updatedAt).toISOString()}>{fmt(m.updatedAt)}</time>
+        <time>{fmt(m.updatedAt)}</time>
         <span className="flex gap-1">
           <button onClick={() => onEdit(m)} aria-label={`Edit ${m.title}`} className="rounded-lg p-1.5 text-mist hover:bg-white/10 hover:text-white"><Icon name="edit" size={16} /></button>
           <button onClick={() => onDelete(m)} aria-label={`Delete ${m.title}`} className="rounded-lg p-1.5 text-mist hover:bg-red-500/15 hover:text-red-400"><Icon name="trash" size={16} /></button>
@@ -37,17 +37,22 @@ export function MemoryCard({ m, onEdit, onDelete, onTag }: { m: Memory; onEdit: 
   );
 }
 
-export function MemoryDialog({ open, memory, onClose, onSave }: { open: boolean; memory: Memory | null; onClose: () => void; onSave: (i: MemoryInput) => void }) {
-  const [form, setForm] = useState({ title: memory?.title ?? "", content: memory?.content ?? "", category: memory?.category ?? CATEGORIES[0], tags: memory?.tags.join(", ") ?? "" });
+export function MemoryDialog({ open, memory, onClose, onSave }: { open: boolean; memory: Memory | null; onClose: () => void; onSave: (i: MemoryInput) => void | Promise<void> }) {
+  const [form, setForm] = useState({ title: memory?.title ?? "", content: memory?.content ?? "", category: memory?.category ?? CATEGORIES[0], tags: Array.isArray(memory?.tags) ? memory.tags.join(", ") : "" });
   const [error, setError] = useState("");
-  function submit(e: React.FormEvent) {
+  const [saving, setSaving] = useState(false);
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     if (!form.title.trim() || !form.content.trim()) return setError("Add a title and some content.");
     const tags = Array.from(new Set(form.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean)));
-    onSave({ title: form.title.trim(), content: form.content.trim(), category: form.category, tags });
+    setError(""); setSaving(true);
+    try { await onSave({ title: form.title.trim(), content: form.content.trim(), category: form.category, tags }); }
+    catch { setError("Could not save this memory. Your text is still here; please try again."); }
+    finally { setSaving(false); }
   }
   return (
-    <Modal open={open} onClose={onClose} title={memory ? "Edit memory" : "New memory"}>
+    <Modal open={open} onClose={() => { if (!saving) onClose(); }} title={memory ? "Edit memory" : "New memory"}>
       <form onSubmit={submit} className="space-y-3">
         <label className="block text-sm">Title<input autoFocus className="field mt-1.5" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
         <label className="block text-sm">Content<textarea rows={5} className="field mt-1.5" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></label>
@@ -59,8 +64,8 @@ export function MemoryDialog({ open, memory, onClose, onSave }: { open: boolean;
         </div>
         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
-          <button className="btn-primary">{memory ? "Save changes" : "Save memory"}</button>
+          <button type="button" onClick={onClose} disabled={saving} className="btn-ghost">Cancel</button>
+          <button disabled={saving} className="btn-primary">{saving ? "Saving…" : memory ? "Save changes" : "Save memory"}</button>
         </div>
       </form>
     </Modal>
