@@ -60,15 +60,16 @@ export default function Assistant() {
           <button onClick={()=>removeChat(c.id)} aria-label="حذف المحادثة" className="px-2 text-zinc-500 hover:text-red-400">×</button>
         </div>)}</div>
       </aside>
-      <section className="glass flex min-h-[28rem] min-w-0 flex-col rounded-2xl p-3 sm:p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3"><div><p className="font-medium">محادثة ORBIT</p><p className="text-xs text-mist">السياق الأخير من المحادثة يُرسل مع رسالتك</p></div><span className="h-2 w-2 rounded-full bg-violet-400"/></div>
-        <div className="flex-1 space-y-4 overflow-y-auto py-2" role="log" aria-live="polite">
+      <section className="relative isolate flex min-h-[28rem] min-w-0 flex-col overflow-hidden p-1 sm:p-2">
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/20 blur-[110px]" />
+        <div className="mb-3 flex items-center justify-between pb-3"><div><p className="font-medium">محادثة ORBIT</p><p className="text-xs text-mist">السياق الأخير من المحادثة يُرسل مع رسالتك</p></div><span className="h-2 w-2 rounded-full bg-violet-400"/></div>
+        <div className="flex-1 space-y-5 overflow-y-auto py-3" role="log" aria-live="polite">
           {(active?.messages??[]).map(m=><div key={m.id} className={`flex ${m.role==="user"?"justify-end":"justify-start"}`}>
-            <div className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm ${m.role==="user"?"bg-violet/20":"bg-white/[0.06]"}`}><p className="whitespace-pre-wrap leading-7">{m.text}</p>{m.sources?.length?<p className="mt-2 text-xs text-zinc-500">المصادر: {m.sources.join("، ")}</p>:null}<p className="mt-2 text-[10px] text-zinc-500">{m.role==="user"?"أنت":"ORBIT"}</p></div>
+            <div className="max-w-[90%] text-sm"><p className="mb-1 text-[10px] text-zinc-500">{m.role==="user"?"أنت":"ORBIT"}</p><p className="whitespace-pre-wrap leading-7">{m.text}</p>{m.sources?.length?<p className="mt-2 text-xs text-zinc-500">المصادر: {m.sources.join("، ")}</p>:null}</div>
           </div>)}
           {busy?<p className="text-sm text-mist">ORBIT بيفكر…</p>:null}<div ref={end}/>
         </div>
-        <form onSubmit={send} className="mt-3 flex items-end gap-2 border-t border-white/10 pt-3">
+        <form onSubmit={send} className="mt-3 flex items-end gap-2 pt-3">
           <textarea className="field min-h-12 resize-y" rows={2} placeholder={ready?"اكتب اللي محتاجه…":"جاري تحميل بياناتك…"} disabled={!ready||busy} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} aria-label="رسالتك"/>
           <button className="btn-primary h-11 shrink-0" disabled={busy||!ready||!text.trim()}>إرسال</button>
         </form>
