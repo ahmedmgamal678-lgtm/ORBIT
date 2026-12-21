@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html { background: #000; }
+body {
+  @apply bg-void text-zinc-100 font-body antialiased;
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, rgba(139, 92, 246, 0.22), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 20%, rgba(59, 130, 246, 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }
+
+@layer components {
+  .glass { @apply border border-white/10 bg-white/[0.04] backdrop-blur-xl; }
+  .btn { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium transition-colors; }
+  .btn-primary { @apply btn rounded-full bg-gradient-to-r from-violet to-volt text-white hover:brightness-110; }
+  .btn-ghost { @apply btn rounded-full border border-white/15 text-zinc-200 hover:bg-white/10; }
+  .field { @apply w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet; }
+  .prose-page p { @apply mb-4 max-w-prose leading-relaxed text-mist; }
+  .prose-page h2 { @apply mb-2 mt-8 font-display text-xl font-semibold text-white; }
+}
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes spin-rev { to { transform: rotate(-360deg); } }
+.orbit-a { animation: spin-slow 38s linear infinite; transform-origin: 50% 50%; }
+.orbit-b { animation: spin-rev 56s linear infinite; transform-origin: 50% 50%; }
+.orbit-c { animation: spin-slow 80s linear infinite; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .orbit-a, .orbit-b, .orbit-c { animation: none; }
+}
+
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in 0.22s ease-out both; }
+@keyframes shimmer { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
+.skeleton { animation: shimmer 1.4s ease-in-out infinite; @apply rounded-2xl bg-white/10; }
+@media (prefers-reduced-motion: reduce) { .page-in, .skeleton { animation: none; } }
