@@ -965,7 +965,7 @@ body::before {
   opacity: .82;
   background:
     radial-gradient(560px circle at var(--pointer-x) var(--pointer-y), rgba(139,92,246,.16), transparent 62%),
-    radial-gradient(780px circle at calc(100% - var(--pointer-x) * .35) calc(100% - var(--pointer-y) * .25), rgba(59,130,246,.075), transparent 68%);
+    radial-gradient(780px circle at calc(100vw - var(--pointer-x)) calc(100vh - var(--pointer-y)), rgba(59,130,246,.075), transparent 68%);
   mix-blend-mode: screen;
   transition: opacity .35s ease;
 }
@@ -1008,11 +1008,11 @@ main > section {
   will-change: transform;
 }
 main > section::before {
-  transform: translate3d(calc(var(--section-progress) * -26px), calc(var(--section-progress) * 34px), 0);
+  transform: translate3d(var(--section-x, 0px), var(--section-y, 0px), 0);
   animation: orbit-section-glow 8s ease-in-out infinite;
 }
 main > section > * {
-  translate: 0 calc(var(--section-progress) * -28px);
+  translate: 0 var(--section-shift, 0px);
   transition: translate .12s linear;
 }
 main > section h1,
@@ -1133,7 +1133,7 @@ footer::before {
   main .glass:hover, main article:hover, main details:hover {
     transform: translate3d(0,-5px,0) scale(1.01);
   }
-  main > section > * { translate: 0 calc(var(--section-progress) * -12px); }
+  main > section > * { translate: 0 var(--section-shift, 0px); }
 }
 @media (prefers-reduced-motion: reduce) {
   body::before, .orbit-pointer-aura, footer::before { display: none !important; }
