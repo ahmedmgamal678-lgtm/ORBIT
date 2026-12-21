@@ -2,19 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 
-type Provider = "openai" | "anthropic" | "gemini";
 type Msg = { id: number; role: "user" | "assistant"; text: string; sources?: string[] };
-const labels: Record<Provider,string> = { openai:"OpenAI", anthropic:"Anthropic", gemini:"Google Gemini" };
 
 export default function Assistant() {
   const { ready } = useStore();
   const [msgs,setMsgs]=useState<Msg[]>([{id:0,role:"assistant",text:"Ask me about anything you have saved. I’ll use your memories as context and tell you when they don’t contain the answer."}]);
   const [text,setText]=useState("");
-  const [provider,setProvider]=useState<Provider>("openai");
-  const [apiKey,setApiKey]=useState("");
   const [busy,setBusy]=useState(false);
-  const [gatewayConfigured,setGatewayConfigured]=useState(false);
-  const [checkingGateway,setCheckingGateway]=useState(true);
   const end=useRef<HTMLDivElement>(null);
   useEffect(()=>{end.current?.scrollIntoView({block:"end",behavior:"smooth"})},[msgs,busy]);
   useEffect(()=>{
@@ -30,11 +24,11 @@ export default function Assistant() {
   async function send(e:React.FormEvent){
     e.preventDefault();
     const question=text.trim();
-    if(!question||busy||!ready||(!gatewayConfigured&&!apiKey.trim()))return;
+    if(!question||busy||!ready)return;
     setMsgs(m=>[...m,{id:Date.now(),role:"user",text:question}]);
     setText("");setBusy(true);
     try{
-      const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,provider,apiKey:gatewayConfigured?"":apiKey.trim()})});
+      const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"The assistant could not respond.");
       setMsgs(m=>[...m,{id:Date.now()+1,role:"assistant",text:data.answer,sources:data.sources}]);
