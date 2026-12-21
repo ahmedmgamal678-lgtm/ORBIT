@@ -5,7 +5,7 @@ import { useEffect } from "react";
 export function ScrollMotion({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-reveal]"));
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("main section, main article, main [data-scroll-reveal]"));
     if (reduced) {
       targets.forEach((target) => target.classList.add("is-visible"));
       return;
