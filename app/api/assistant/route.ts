@@ -87,7 +87,7 @@ export async function POST(req: Request) {
       if (!r.ok) return Response.json({error:r.status===401?"The OpenAI API key was rejected. Check the key and try again.":"The OpenAI request failed. Check your provider account and try again."},{status:502});
       answer = data.choices?.[0]?.message?.content ?? "";
     } else if (provider === "anthropic") {
-      const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":effectiveApiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",model:process.env.ORBIT_AI_MODEL || "claude-3-5-haiku-latest",max_tokens:1800,system,messages:[...history,{role:"user",content:question}]})});
+      const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:controller.signal,headers:{"x-api-key":effectiveApiKey,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:process.env.ORBIT_AI_MODEL || "claude-3-5-haiku-latest",max_tokens:1800,system,messages:[...history,{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The Anthropic API key was rejected. Check the key and try again.":"The Anthropic request failed. Check your provider account and try again."},{status:502});
       answer = data.content?.filter((x:{type:string})=>x.type==="text").map((x:{text:string})=>x.text).join("\n") ?? "";
