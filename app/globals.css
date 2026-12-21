@@ -1488,3 +1488,33 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .orbit-sphere-line { animation: none !important; }
 }
+
+/* ORBIT layout correction: four independent labels close to the sphere, no frames. */
+.orbit-cinema-track {
+  inset: auto !important; width: max-content !important; height: auto !important;
+  offset-path: none !important; offset-distance: 0 !important;
+  animation: orbit-label-drift 4.8s ease-in-out infinite alternate !important;
+  will-change: transform;
+}
+.orbit-cinema-track.track-memory { top: 22% !important; left: 13% !important; animation-delay: -.3s !important; }
+.orbit-cinema-track.track-ideas { top: 22% !important; right: 13% !important; left: auto !important; animation-delay: -1.5s !important; }
+.orbit-cinema-track.track-tasks { bottom: 22% !important; left: 13% !important; top: auto !important; animation-delay: -2.7s !important; }
+.orbit-cinema-track.track-answers { bottom: 22% !important; right: 13% !important; left: auto !important; top: auto !important; animation-delay: -3.9s !important; }
+.orbit-cinema-track > .orbit-cinema-chip {
+  position: relative !important; top: auto !important; left: auto !important;
+  transform: none !important; padding: 5px 7px !important;
+  animation: none !important; white-space: nowrap;
+}
+.orbit-cinema-chip b { display: none !important; }
+@keyframes orbit-label-drift {
+  from { transform: translate3d(0,-4px,0); }
+  to { transform: translate3d(0,4px,0); }
+}
+@media (max-width: 760px) {
+  .orbit-cinema-track.track-memory { top: 27% !important; left: 2% !important; }
+  .orbit-cinema-track.track-ideas { top: 27% !important; right: 2% !important; }
+  .orbit-cinema-track.track-tasks { bottom: 27% !important; left: 2% !important; }
+  .orbit-cinema-track.track-answers { bottom: 27% !important; right: 2% !important; }
+  .orbit-cinema-track > .orbit-cinema-chip { padding: 4px 3px !important; font-size: .48rem !important; letter-spacing: .1em !important; }
+}
+@media (prefers-reduced-motion: reduce) { .orbit-cinema-track { animation: none !important; } }
