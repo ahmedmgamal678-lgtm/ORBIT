@@ -15,9 +15,10 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
   const question = clean(body.question, 2000);
   const apiKey = clean(body.apiKey, 500);
+  const gatewayToken = process.env.AI_GATEWAY_API_KEY || req.headers.get("x-vercel-oidc-token") || "";
   const provider = body.provider as Provider;
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
-  if (!apiKey) return Response.json({ error: "Enter your AI provider API key." }, { status: 400 });
+  if (!gatewayToken && !apiKey) return Response.json({ error: "AI is not configured yet. Connect Vercel AI Gateway or enter a provider API key." }, { status: 503 });
   if (!["openai","anthropic","gemini"].includes(provider)) return Response.json({ error: "Choose a supported AI provider." }, { status: 400 });
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
@@ -36,7 +37,28 @@ export async function POST(req: Request) {
   const timeout = setTimeout(()=>controller.abort(),25000);
   try {
     let answer = "";
-    if (provider === "openai") {
+    if (gatewayToken) {
+      const gatewayResponse = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Authorization": `Bearer ${gatewayToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash-lite",
+          temperature: 0.2,
+          max_tokens: 1200,
+          messages: [{ role: "system", content: system }, { role: "user", content: question }],
+        }),
+      });
+      const gatewayData = await gatewayResponse.json().catch(() => ({}));
+      if (!gatewayResponse.ok) {
+        const message = gatewayResponse.status === 401 ? "Vercel AI Gateway authentication failed. Check project OIDC access." :
+          gatewayResponse.status === 402 ? "AI Gateway credits or billing are not available for this team." :
+          gatewayResponse.status === 429 ? "AI Gateway rate limit reached. Please wait and try again." :
+          "AI Gateway could not complete the request. Please try again.";
+        return Response.json({ error: message }, { status: 502 });
+      }
+      answer = gatewayData.choices?.[0]?.message?.content ?? "";
+    } else if (provider === "openai") {
       const r = await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Authorization":`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0.2,messages:[{role:"system",content:system},{role:"user",content:question}]})});
       const data = await r.json();
       if (!r.ok) return Response.json({error:r.status===401?"The OpenAI API key was rejected. Check the key and try again.":"The OpenAI request failed. Check your provider account and try again."},{status:502});
