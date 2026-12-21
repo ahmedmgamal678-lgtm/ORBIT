@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { authClient } from "@/lib/auth/client";
 import { Icon } from "./Icon";
-export const NAV=[{href:"/dashboard",label:"Overview",icon:"overview"},{href:"/dashboard/assistant",label:"AI Assistant",icon:"assistant"},{href:"/dashboard/memories",label:"Memories",icon:"memories"},{href:"/dashboard/search",label:"Search",icon:"search"},{href:"/dashboard/vault",label:"Vault",icon:"vault"},{href:"/dashboard/tasks",label:"Tasks",icon:"tasks"},{href:"/dashboard/knowledge",label:"Knowledge",icon:"knowledge"},{href:"/dashboard/settings",label:"Settings",icon:"settings"}];
+export const NAV=[{href:"/dashboard",label:"Overview",icon:"overview"},{href:"/dashboard/assistant",label:"AI Assistant",icon:"assistant"},{href:"/dashboard/memories",label:"Memories",icon:"memories"},{href:"/dashboard/search",label:"Search",icon:"search"},{href:"/dashboard/vault",label:"Vault",icon:"vault"},{href:"/dashboard/tasks",label:"Tasks",icon:"tasks"},{href:"/dashboard/knowledge",label:"Knowledge",icon:"knowledge"},{href:"/dashboard/devices",label:"Devices",icon:"settings"},{href:"/dashboard/settings",label:"Settings",icon:"settings"}];
 export function Sidebar({onNavigate}:{onNavigate?:()=>void}){
  const pathname=usePathname(),router=useRouter();
  async function logout(){await authClient.signOut();router.replace("/login");router.refresh();}
