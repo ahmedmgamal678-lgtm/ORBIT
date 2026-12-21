@@ -24,6 +24,37 @@ export default function Home() {
         <OrbitHero />
       </section>
 
+      <section className="orbit-cinema relative" aria-label="Explore ORBIT in motion">
+        <div className="orbit-cinema-sticky">
+          <div className="orbit-cinema-copy orbit-cinema-copy-left">
+            <span className="orbit-kicker">YOUR WORLD, CONNECTED</span>
+            <h2>Everything<br />in your orbit.</h2>
+            <p>Your notes, plans and ideas come together in one living space.</p>
+          </div>
+          <div className="orbit-cinema-visual" aria-hidden="true">
+            <div className="orbit-cinema-halo orbit-halo-one" />
+            <div className="orbit-cinema-halo orbit-halo-two" />
+            <div className="orbit-cinema-sphere">
+              <div className="orbit-sphere-shine" />
+              <div className="orbit-sphere-core">ORBIT</div>
+              <span className="orbit-sphere-line line-one" />
+              <span className="orbit-sphere-line line-two" />
+              <span className="orbit-sphere-line line-three" />
+            </div>
+            <div className="orbit-cinema-chip chip-notes"><b>01</b><span>MEMORIES</span></div>
+            <div className="orbit-cinema-chip chip-ideas"><b>02</b><span>IDEAS</span></div>
+            <div className="orbit-cinema-chip chip-tasks"><b>03</b><span>TASKS</span></div>
+            <div className="orbit-cinema-chip chip-search"><b>04</b><span>ANSWERS</span></div>
+          </div>
+          <div className="orbit-cinema-copy orbit-cinema-copy-right">
+            <span className="orbit-kicker">ONE PLACE. EVERY THOUGHT.</span>
+            <h2>Find the<br />connection.</h2>
+            <p>Zoom into a memory, follow an idea, and bring the details back into focus.</p>
+          </div>
+          <div className="orbit-cinema-caption">SCROLL TO EXPLORE <span>↓</span></div>
+        </div>
+      </section>
+
       <section data-scroll-reveal className="mx-auto max-w-5xl px-5 py-16">
         <div className="glass overflow-hidden rounded-3xl">
           <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
