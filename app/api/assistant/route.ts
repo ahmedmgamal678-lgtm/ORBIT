@@ -14,15 +14,11 @@ export async function POST(req: Request) {
   let body: { question?: unknown; provider?: unknown; apiKey?: unknown };
   try { body = await req.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
   const question = clean(body.question, 2000);
-  const apiKey = clean(body.apiKey, 500);
   const gatewayToken = process.env.AI_GATEWAY_API_KEY || "";
-  const requestedProvider = body.provider as Provider;
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
-  if (!["openai","anthropic","gemini"].includes(requestedProvider)) return Response.json({ error: "Choose a supported AI provider." }, { status: 400 });
   const providerKeys: Record<Provider, string> = { openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
-  const provider = apiKey || providerKeys[requestedProvider] ? requestedProvider : (["openai","anthropic","gemini"] as Provider[]).find((name) => providerKeys[name]) || requestedProvider;
-  const effectiveApiKey = apiKey || providerKeys[provider];
-  if (!gatewayToken && !effectiveApiKey) return Response.json({ error: "AI is not configured yet. Connect Vercel AI Gateway or configure the selected provider in the project settings." }, { status: 503 });
+  const provider = (["openai","anthropic","gemini"] as Provider[]).find((name) => providerKeys[name]) || "openai";
+  const effectiveApiKey = providerKeys[provider];
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
   const words = question.toLowerCase().split(/\s+/).filter(w=>w.length>1);
