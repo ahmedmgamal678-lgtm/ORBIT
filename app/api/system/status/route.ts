@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   let database = false;
   let authentication = false;
 
@@ -28,7 +28,8 @@ export async function GET() {
     process.env.AI_GATEWAY_API_KEY ||
     process.env.OPENAI_API_KEY ||
     process.env.ANTHROPIC_API_KEY ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    req.headers.get("x-vercel-oidc-token")
   );
 
   return Response.json({
