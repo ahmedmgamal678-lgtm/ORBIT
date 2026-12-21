@@ -10,6 +10,13 @@ export function score(m: Memory, q: string) {
  const t=m.title.toLowerCase(),c=m.content.toLowerCase(),g=m.tags.join(" ").toLowerCase();
  return words.reduce((s,w)=>s+(t.includes(w)?3:0)+(g.includes(w)?2:0)+(c.includes(w)?1:0),0);
 }
+function normalizeTask(value: unknown): Task | null {
+ if (!value || typeof value !== "object") return null;
+ const row = value as Record<string, unknown>;
+ if (typeof row.id !== "string" || typeof row.text !== "string") return null;
+ const createdAt = typeof row.createdAt === "number" ? row.createdAt : typeof row.createdAt === "string" ? Date.parse(row.createdAt) : Date.now();
+ return { id: row.id, text: row.text, done: row.done === true, createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() };
+}
 function normalizeMemory(value: unknown): Memory | null {
  if (!value || typeof value !== "object") return null;
  const row = value as Record<string, unknown>;
@@ -31,7 +38,7 @@ export function useStore(){const s=useContext(Ctx);if(!s)throw new Error("useSto
 export function StoreProvider({children}:{children:React.ReactNode}){
  const [ready,setReady]=useState(false),[memories,setMemories]=useState<Memory[]>([]),[tasks,setTasks]=useState<Task[]>([]),[toasts,setToasts]=useState<Toast[]>([]);
  const notify=useCallback((kind:Toast["kind"],text:string)=>{const id=Date.now()+Math.random();setToasts(t=>[...t,{id,kind,text}]);setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),4000)},[]);
- const refresh=useCallback(async()=>{try{const [mr,tr]=await Promise.all([fetch("/api/memories"),fetch("/api/tasks")]);if(!mr.ok||!tr.ok)throw new Error("Could not load your data");const [m,t]=await Promise.all([mr.json(),tr.json()]);if(!Array.isArray(m)||!Array.isArray(t))throw new Error("The server returned an invalid data format");setMemories(m.map(normalizeMemory).filter((x): x is Memory => x !== null));setTasks(t.filter((x: unknown)=>!!x&&typeof x==="object"));}catch(e){notify("error",e instanceof Error?e.message:"Could not load data");}finally{setReady(true)}},[notify]);
+ const refresh=useCallback(async()=>{try{const [mr,tr]=await Promise.all([fetch("/api/memories"),fetch("/api/tasks")]);if(!mr.ok||!tr.ok)throw new Error("Could not load your data");const [m,t]=await Promise.all([mr.json(),tr.json()]);if(!Array.isArray(m)||!Array.isArray(t))throw new Error("The server returned an invalid data format");setMemories(m.map(normalizeMemory).filter((x): x is Memory => x !== null));setTasks(t.map(normalizeTask).filter((x): x is Task => x !== null));}catch(e){notify("error",e instanceof Error?e.message:"Could not load data");}finally{setReady(true)}},[notify]);
  useEffect(()=>{void refresh()},[refresh]);
  const value=useMemo<Store>(()=>({
   ready,memories,tasks,toasts,notify,
