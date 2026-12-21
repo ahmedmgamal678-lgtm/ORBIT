@@ -1518,3 +1518,15 @@ body::before {
   .orbit-cinema-track > .orbit-cinema-chip { padding: 4px 3px !important; font-size: .48rem !important; letter-spacing: .1em !important; }
 }
 @media (prefers-reduced-motion: reduce) { .orbit-cinema-track { animation: none !important; } }
+
+/* ORBIT sphere: match the site's black background while keeping its highlights. */
+.orbit-cinema-sphere {
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255,255,255,.48), rgba(190,190,210,.12) 8%, transparent 27%),
+    radial-gradient(circle at 38% 34%, #24242b 0%, #111116 42%, #050506 76%, #000 100%) !important;
+  box-shadow:
+    inset -28px -26px 66px rgba(0,0,0,.82),
+    inset 12px 12px 34px rgba(255,255,255,.08),
+    0 0 62px rgba(139,92,246,.14),
+    0 0 130px rgba(59,130,246,.06) !important;
+}
