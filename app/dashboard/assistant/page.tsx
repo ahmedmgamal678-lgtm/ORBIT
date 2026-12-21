@@ -67,7 +67,7 @@ export default function Assistant() {
     if(liveVoice||liveConnecting)return;
     setLiveConnecting(true);
     if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
-      setLiveStatus("المتصفح لا يدعم الاتصال الصوتي المباشر. افتح ORBIT من متصفح حديث وباتصال آمن.");return;
+      setLiveStatus("المتصفح لا يدعم الاتصال الصوتي المباشر. افتح ORBIT من متصفح حديث وباتصال آمن.");setLiveConnecting(false);return;
     }
     let peer:RTCPeerConnection|null=null;
     try{
