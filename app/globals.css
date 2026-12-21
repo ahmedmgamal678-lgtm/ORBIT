@@ -1343,3 +1343,57 @@ body::before {
     offset-path: none !important;
   }
 }
+
+
+/* FIX: motion path belongs to a full-size orbit wrapper, not the small card itself. */
+.orbit-cinema-visual { position: relative; }
+.orbit-cinema-track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9;
+  pointer-events: none;
+  offset-path: ellipse(39% 45% at 50% 50%);
+  offset-anchor: center;
+  offset-rotate: 0deg;
+  animation: orbit-track-revolution 22s linear infinite !important;
+  will-change: offset-distance;
+}
+.track-memory { animation-delay: 0s !important; }
+.track-ideas { animation-delay: -5.5s !important; }
+.track-tasks { animation-delay: -11s !important; }
+.track-answers { animation-delay: -16.5s !important; }
+@keyframes orbit-track-revolution {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+.orbit-cinema-track > .orbit-cinema-chip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  inset: auto;
+  opacity: 1 !important;
+  transform: translate(-50%, -50%) !important;
+  animation: orbit-card-pulse 3.8s ease-in-out infinite alternate !important;
+}
+@keyframes orbit-card-pulse {
+  from { scale: .94; filter: brightness(.92); }
+  to { scale: 1.08; filter: brightness(1.22); }
+}
+/* Keep the orbit tracks in front of the sphere and rings. */
+.orbit-cinema-sphere { z-index: 2; }
+.orbit-sphere-line, .orbit-cinema-halo { z-index: 4; }
+.orbit-cinema-track { z-index: 12; }
+@media (max-width: 760px) {
+  .orbit-cinema-track { offset-path: ellipse(38% 43% at 50% 50%); }
+  .orbit-cinema-track > .orbit-cinema-chip {
+    width: clamp(138px, 39vw, 178px);
+    min-height: 46px;
+    padding: 9px 11px;
+    font-size: .54rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-cinema-track { animation: none !important; offset-path: none !important; }
+}
