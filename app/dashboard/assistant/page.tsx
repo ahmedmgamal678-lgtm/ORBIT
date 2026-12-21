@@ -5,6 +5,13 @@ import { useStore } from "@/lib/store";
 type Msg = { id: string; role: "user" | "assistant"; text: string; sources?: string[] };
 type Chat = { id: string; title: string; updatedAt: number; messages: Msg[] };
 const STORAGE_KEY = "orbit-assistant-chats-v1";
+const MODES = [
+  {id:"game",name:"Game Mode",ar:"الألعاب",desc:"استراتيجيات الألعاب، الإعدادات، والتقدم داخل اللعبة."},
+  {id:"work",name:"Work Mode",ar:"الشغل",desc:"خطط العمل، ترتيب المهام، كتابة المستندات ومتابعة المشاريع."},
+  {id:"free",name:"Free Mode",ar:"الجهاز",desc:"مساعدة عامة في استخدام الجهاز وتشخيص المشاكل بإرشادات واضحة."},
+  {id:"personal",name:"Personal Mode",ar:"الشخصي",desc:"تنظيم اليوم، التعلم، العادات، والأهداف الشخصية."},
+  {id:"business",name:"Business Mode",ar:"الأعمال",desc:"تخطيط المشاريع، التسويق، العملاء، وتحليل الأفكار التجارية."},
+] as const;
 const welcome: Msg = { id: "welcome", role: "assistant", text: "أنا ORBIT، مساعدك الشخصي. احكيلي محتاج تعمل إيه، ونرتّبها خطوة بخطوة. أقدر أبحث في ذكرياتك وأساعدك تخطط وتحوّل كلامك لمهام." };
 
 function readChats(): Chat[] {
@@ -18,6 +25,7 @@ export default function Assistant() {
   const [chats,setChats]=useState<Chat[]>([]);
   const [activeId,setActiveId]=useState("");
   const [text,setText]=useState("");
+  const [mode,setMode]=useState<(typeof MODES)[number]["id"]>("personal");
   const [busy,setBusy]=useState(false);
   const [listening,setListening]=useState(false);
   const recognition=useRef<any>(null);
@@ -76,7 +84,7 @@ export default function Assistant() {
       const channel=peer.createDataChannel("oai-events");liveEvents.current=channel;
       channel.onopen=()=>{
         const recent=(chats.find(chat=>chat.id===activeId)?.messages??[]).filter(message=>message.id!=="welcome").slice(-8).map(message=>`${message.role==="user"?"User":"ORBIT"}: ${message.text}`).join("\\n");
-        if(recent)channel.send(JSON.stringify({type:"session.update",session:{instructions:`You are ORBIT. Speak naturally in Egyptian Arabic when the user speaks Arabic, otherwise match their language. Be conversational and concise, allow interruptions, and never claim actions you did not complete. Recent chat context:\\n${recent}`}}));
+        if(recent)channel.send(JSON.stringify({type:"session.update",session:{instructions:`You are ORBIT in ${MODES.find(item=>item.id===mode)?.name} (${mode}) mode. Speak naturally in Egyptian Arabic when the user speaks Arabic, otherwise match their language. Be conversational and concise, allow interruptions, and never claim actions you did not complete. Recent chat context:\\n${recent}`}}));
       };
       channel.onmessage=(message)=>{
         try{
@@ -136,7 +144,7 @@ export default function Assistant() {
     const pending=[...active.messages,userMessage];
     updateMessages(active.id,pending); setText(""); setBusy(true);
     try{
-      const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,history:[...prior,userMessage].map(m=>({role:m.role,text:m.text}))})});
+      const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,mode,history:[...prior,userMessage].map(m=>({role:m.role,text:m.text}))})});
       const data=await response.json(); if(!response.ok)throw new Error(data.error||"تعذر الحصول على رد.");
       updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:data.answer,sources:data.sources}]);
     }catch(error){updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:error instanceof Error?error.message:"حصل خطأ. جرّب تاني."}]);}
@@ -161,8 +169,10 @@ export default function Assistant() {
         </div>)}</div>
       </aside>
       <section className="relative isolate flex min-h-[28rem] min-w-0 flex-col overflow-hidden p-1 sm:p-2">
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="اختيار وضع ORBIT">{MODES.map(item=><button key={item.id} type="button" onClick={()=>setMode(item.id)} aria-pressed={mode===item.id} className={`rounded-xl border px-3 py-2 text-left transition-colors ${mode===item.id?"border-violet-400/60 bg-violet-500/15 text-white":"border-white/10 text-zinc-400 hover:border-white/25 hover:text-white"}`}><span className="block text-xs font-semibold">{item.name}</span><span className="mt-1 block text-[10px] opacity-70">{item.ar}</span></button>)}</div>
+        <p className="mb-2 text-xs text-violet-200">{MODES.find(item=>item.id===mode)?.desc}</p>
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/20 blur-[110px]" />
-        <div className="mb-3 flex items-center justify-between pb-3"><div><p className="font-medium">محادثة ORBIT</p><p className="text-xs text-mist">السياق الأخير من المحادثة يُرسل مع رسالتك</p></div><span className="h-2 w-2 rounded-full bg-violet-400"/></div>
+        <div className="mb-3 flex items-center justify-between pb-3"><div><p className="font-medium">محادثة ORBIT</p><p className="text-xs text-mist">الوضع الحالي: {MODES.find(item=>item.id===mode)?.name} · السياق الأخير يُرسل مع رسالتك</p></div><span className="h-2 w-2 rounded-full bg-violet-400"/></div>
         <div className="flex-1 space-y-5 overflow-y-auto py-3" role="log" aria-live="polite">
           {(active?.messages??[]).map(m=><div key={m.id} className={`flex ${m.role==="user"?"justify-end":"justify-start"}`}>
             <div className="max-w-[90%] text-sm"><p className="mb-1 text-[10px] text-zinc-500">{m.role==="user"?"أنت":"ORBIT"}</p><p className="whitespace-pre-wrap leading-7">{m.text}</p>{m.sources?.length?<p className="mt-2 text-xs text-zinc-500">المصادر: {m.sources.join("، ")}</p>:null}</div>
