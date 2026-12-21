@@ -627,3 +627,93 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
   .orbit-cinema-copy { opacity: 1; transform: none; }
   .orbit-cinema-chip { opacity: 1; transform: none; }
 }
+
+
+/* Continuous orbital rotation is layered on the scroll choreography using
+   the independent CSS rotate property, so it keeps moving between scrolls. */
+@supports (animation-timeline: view()) {
+  .orbit-cinema-sphere {
+    animation-name: cinema-sphere, orbit-sphere-spin;
+    animation-duration: 1ms, 28s;
+    animation-timing-function: linear, linear;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: --orbit-cinema-progress, auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  .orbit-sphere-line.line-one {
+    animation-name: cinema-ring-one, orbit-ring-spin-a;
+    animation-duration: 1ms, 13s;
+    animation-timing-function: linear, linear;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: --orbit-cinema-progress, auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  .orbit-sphere-line.line-two {
+    animation-name: cinema-ring-two, orbit-ring-spin-b;
+    animation-duration: 1ms, 19s;
+    animation-timing-function: linear, linear;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: --orbit-cinema-progress, auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  .orbit-sphere-line.line-three {
+    animation-name: cinema-ring-three, orbit-ring-spin-c;
+    animation-duration: 1ms, 24s;
+    animation-timing-function: linear, linear;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: --orbit-cinema-progress, auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  .orbit-cinema-halo.orbit-halo-one {
+    animation-name: cinema-halo-one, orbit-halo-spin-a;
+    animation-duration: 1ms, 32s;
+    animation-timing-function: linear, linear;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: --orbit-cinema-progress, auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+  .orbit-cinema-halo.orbit-halo-two {
+    animation-name: cinema-halo-two, orbit-halo-spin-b;
+    animation-duration: 1ms, 39s;
+    animation-timing-function: linear, linear;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
+    animation-timeline: --orbit-cinema-progress, auto;
+    animation-range: entry 0% exit 100%, normal;
+  }
+}
+@keyframes orbit-sphere-spin {
+  from { rotate: 0 1 0 0deg; }
+  to { rotate: 0 1 0 360deg; }
+}
+@keyframes orbit-ring-spin-a {
+  from { rotate: 0 0 1 0deg; }
+  to { rotate: 0 0 1 360deg; }
+}
+@keyframes orbit-ring-spin-b {
+  from { rotate: 0 1 0 0deg; }
+  to { rotate: 0 1 0 -360deg; }
+}
+@keyframes orbit-ring-spin-c {
+  from { rotate: 1 0 0 0deg; }
+  to { rotate: 1 0 0 360deg; }
+}
+@keyframes orbit-halo-spin-a {
+  from { rotate: 0 0 1 0deg; }
+  to { rotate: 0 0 1 360deg; }
+}
+@keyframes orbit-halo-spin-b {
+  from { rotate: 0 1 0 0deg; }
+  to { rotate: 0 1 0 -360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-cinema-sphere, .orbit-sphere-line, .orbit-cinema-halo {
+    animation: none !important;
+    rotate: none !important;
+  }
+}
