@@ -31,6 +31,11 @@ export async function POST(req: Request) {
   if (!ranked.length) return Response.json({ answer: "I couldn't find a saved memory relevant to that question, so I won't guess. Save the information as a memory first, then ask me again.", sources: [] });
 
   const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\n${m.content.slice(0,5000)}`).join("\n\n");
+  if (!gatewayToken && !effectiveApiKey) {
+    const excerpts = ranked.slice(0,5).map((m) => `• ${m.title}: ${m.content.slice(0,900)}`).join("\\n\\n");
+    return Response.json({ answer: `لقيت المعلومات دي في ذكرياتك المحفوظة:\\n\\n${excerpts}\\n\\nدي نتائج بحث من بيانات ORBIT المحفوظة، مش إجابة مولّدة بالذكاء الاصطناعي.`, sources: ranked.slice(0,5).map(m=>m.title), mode: "memory-search" });
+  }
+
   const system = "You are ORBIT, a private knowledge assistant. Answer the user's question using ONLY the supplied saved memories. Do not invent facts or use outside knowledge as if it came from the user's data. If the memories do not contain the answer, say so clearly. Be concise and cite relevant memory titles in your answer.\n\nSAVED MEMORIES:\n"+context;
   const controller = new AbortController();
   const timeout = setTimeout(()=>controller.abort(),25000);
