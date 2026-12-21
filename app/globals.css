@@ -1220,3 +1220,126 @@ body::before {
     will-change: auto !important;
   }
 }
+
+
+/* ORBIT VERTICAL PLANETARY CAROUSEL — four long data cards orbit in front of the sphere. */
+.orbit-cinema-visual {
+  isolation: isolate;
+  overflow: visible;
+  perspective: 1500px;
+}
+.orbit-cinema-sphere {
+  z-index: 2;
+  animation: orbit-sphere-turn 24s linear infinite !important;
+  transform-origin: 50% 50%;
+}
+@keyframes orbit-sphere-turn {
+  0% { rotate: 0deg; scale: .96; }
+  50% { rotate: 180deg; scale: 1.035; }
+  100% { rotate: 360deg; scale: .96; }
+}
+.orbit-sphere-line {
+  z-index: 3;
+  animation: orbit-ring-flight 13s linear infinite !important;
+  transform-origin: 50% 50%;
+}
+.orbit-sphere-line.line-two { animation-duration: 17s !important; }
+.orbit-sphere-line.line-three { animation-duration: 23s !important; }
+@keyframes orbit-ring-flight {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+.orbit-cinema-halo {
+  animation: orbit-halo-flight 32s linear infinite !important;
+}
+.orbit-halo-two { animation-duration: 42s !important; }
+@keyframes orbit-halo-flight { to { rotate: 360deg; } }
+
+.orbit-cinema-chip {
+  z-index: 8;
+  width: clamp(176px, 19vw, 246px);
+  min-height: 58px;
+  justify-content: flex-start;
+  padding: 15px 22px;
+  border-radius: 18px;
+  gap: 16px;
+  font-size: clamp(.68rem, .9vw, .82rem);
+  letter-spacing: .2em;
+  background: linear-gradient(110deg, rgba(18,15,43,.96), rgba(13,24,48,.9));
+  border-color: rgba(196,181,253,.62);
+  box-shadow: 0 20px 65px rgba(0,0,0,.52), 0 0 32px rgba(139,92,246,.25), inset 0 1px rgba(255,255,255,.16);
+  opacity: 1;
+  offset-path: ellipse(39% 49% at 50% 50%);
+  offset-anchor: center;
+  offset-rotate: 0deg;
+  animation: orbit-card-lap 24s linear infinite !important;
+  will-change: offset-distance, filter;
+  filter: brightness(1.08);
+}
+.orbit-cinema-chip b {
+  display: grid;
+  place-items: center;
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: rgba(139,92,246,.2);
+  border: 1px solid rgba(196,181,253,.45);
+  color: #c4b5fd;
+  font-size: .72rem;
+  letter-spacing: 0;
+}
+.orbit-cinema-chip span { white-space: nowrap; }
+.chip-notes { animation-delay: 0s !important; }
+.chip-ideas { animation-delay: -6s !important; }
+.chip-tasks { animation-delay: -12s !important; }
+.chip-search { animation-delay: -18s !important; }
+@keyframes orbit-card-lap {
+  from { offset-distance: 0%; scale: .88; filter: brightness(.82); }
+  18% { scale: 1.04; filter: brightness(1.25); }
+  50% { scale: 1.12; filter: brightness(1.35); }
+  82% { scale: .96; filter: brightness(1.08); }
+  to { offset-distance: 100%; scale: .88; filter: brightness(.82); }
+}
+.orbit-cinema-visual::before,
+.orbit-cinema-visual::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -2%;
+  border: 1px solid rgba(167,139,250,.2);
+  border-radius: 50%;
+  transform: rotateX(68deg) rotateZ(-18deg);
+  pointer-events: none;
+  animation: orbit-vertical-track 18s linear infinite;
+}
+.orbit-cinema-visual::after {
+  inset: -9%;
+  border-color: rgba(96,165,250,.22);
+  transform: rotateY(66deg) rotateZ(18deg);
+  animation-duration: 26s;
+  animation-direction: reverse;
+}
+@keyframes orbit-vertical-track {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+@media (max-width: 760px) {
+  .orbit-cinema-visual { width: min(88vw, 470px) !important; }
+  .orbit-cinema-chip {
+    width: clamp(142px, 40vw, 184px);
+    min-height: 48px;
+    padding: 10px 12px;
+    gap: 9px;
+    font-size: .56rem;
+    offset-path: ellipse(39% 48% at 50% 50%);
+  }
+  .orbit-cinema-chip b { flex-basis: 24px; width: 24px; height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-cinema-sphere, .orbit-sphere-line, .orbit-cinema-halo,
+  .orbit-cinema-chip, .orbit-cinema-visual::before, .orbit-cinema-visual::after {
+    animation: none !important;
+    offset-path: none !important;
+  }
+}
