@@ -94,11 +94,13 @@ export default function Assistant() {
       };
       setLiveStatus("جاري إنشاء اتصال صوتي مباشر...");
       const offer=await peer.createOffer();await peer.setLocalDescription(offer);
-      if(peer.iceGatheringState!=="complete"){
+      const connection = livePeer.current;
+      if(!connection) throw new Error("تعذر إنشاء اتصال الصوت.");
+      if(connection.iceGatheringState!=="complete"){
         await new Promise<void>((resolve,reject)=>{
-          const timer=window.setTimeout(()=>{peer?.removeEventListener("icegatheringstatechange",changed);reject(new Error("انتهت مهلة تجهيز الاتصال."));},12000);
-          const changed=()=>{if(peer?.iceGatheringState==="complete"){window.clearTimeout(timer);peer.removeEventListener("icegatheringstatechange",changed);resolve();}};
-          peer.addEventListener("icegatheringstatechange",changed);changed();
+          const timer=window.setTimeout(()=>{connection.removeEventListener("icegatheringstatechange",changed);reject(new Error("انتهت مهلة تجهيز الاتصال."));},12000);
+          const changed=()=>{if(connection.iceGatheringState==="complete"){window.clearTimeout(timer);connection.removeEventListener("icegatheringstatechange",changed);resolve();}};
+          connection.addEventListener("icegatheringstatechange",changed);changed();
         });
       }
       const sdp=peer.localDescription?.sdp;if(!sdp)throw new Error("تعذر تجهيز الاتصال الصوتي.");
