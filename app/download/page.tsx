@@ -8,6 +8,8 @@ export const metadata = {
 
 const installerUrl =
   "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Setup-0.2.0.exe";
+const updateUrl =
+  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Update.exe";
 
 export default function DownloadPage() {
   return (
@@ -27,11 +29,7 @@ export default function DownloadPage() {
               Version 0.2.0 · Windows 10/11 · 64-bit
             </p>
             <p className="mt-1 text-xs text-zinc-500">Installer size: approximately 202 MB</p>
-            <a
-              href={installerUrl}
-              className="btn-primary mt-7 inline-flex items-center justify-center"
-              aria-label="Download ORBIT for Windows"
-            >
+            <a href={installerUrl} className="btn-primary mt-7 inline-flex items-center justify-center" aria-label="Download ORBIT for Windows">
               Download for Windows
             </a>
             <p className="mt-4 text-xs leading-6 text-zinc-500">
@@ -45,11 +43,7 @@ export default function DownloadPage() {
             <p className="mt-3 text-sm leading-7 text-mist">
               Download the latest update directly. No releases page or extra steps.
             </p>
-            <a
-              href={installerUrl}
-              className="btn-primary mt-7 inline-flex items-center justify-center"
-              aria-label="Download the latest ORBIT update"
-            >
+            <a href={updateUrl} className="btn-primary mt-7 inline-flex items-center justify-center" aria-label="Download the latest ORBIT update">
               Download Update
             </a>
             <p className="mt-4 text-xs leading-6 text-zinc-500">
