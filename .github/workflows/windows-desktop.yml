@@ -43,11 +43,13 @@ jobs:
           DATABASE_URL: postgres://orbit:orbit@127.0.0.1:5432/orbit
           NEON_AUTH_BASE_URL: https://example.neonauth.invalid
           NEON_AUTH_COOKIE_SECRET: orbit-build-only-placeholder-secret-32chars
-      - name: Create clearly named update download
+      - name: Create versioned update downloads
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
-          Copy-Item "release/ORBIT-Setup-$version.exe" "release/ORBIT-Update.exe"
+          $installer = "release/ORBIT-Setup-$version.exe"
+          Copy-Item $installer "release/ORBIT-Update-$version.exe"
+          Copy-Item $installer "release/ORBIT-Update.exe"
       - name: Publish installer and update to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
@@ -56,6 +58,7 @@ jobs:
           target_commitish: main
           files: |
             release/ORBIT-Setup-*.exe
+            release/ORBIT-Update-*.exe
             release/ORBIT-Update.exe
           fail_on_unmatched_files: true
           make_latest: false
