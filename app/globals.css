@@ -1582,3 +1582,35 @@ main .glass:hover {
 @media (prefers-reduced-motion: reduce) {
   main article:hover, main .glass:hover { transform: none; }
 }
+
+
+/* Keep the public navigation completely still on hover, focus and click. */
+header,
+header:hover,
+header:focus-within,
+header nav,
+header nav:hover,
+header nav:focus-within {
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+header a,
+header a:hover,
+header a:focus,
+header a:active,
+header a:focus-visible {
+  transform: none !important;
+  translate: none !important;
+  scale: 1 !important;
+  animation: none !important;
+  transition: none !important;
+  text-shadow: none !important;
+}
+header:hover,
+header nav:hover {
+  border-color: transparent !important;
+}
