@@ -4,7 +4,7 @@ const http = require("node:http");
 const path = require("node:path");
 
 const PORT = 3210;
-const APP_URL = `http://127.0.0.1:${PORT}`;
+const APP_URL = process.env.ORBIT_DEV_SERVER === "1" ? `http://127.0.0.1:${PORT}` : `http://127.0.0.1:${PORT}`;
 let server;
 let mainWindow;
 
