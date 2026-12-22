@@ -20,7 +20,7 @@ export function OrbitMotion() {
       targetX = event.clientX;
       targetY = event.clientY;
       const target = event.target instanceof Element
-        ? event.target.closest<HTMLElement>(".glass, article, button, a, summary, input, textarea, select, nav, header")
+        ? event.target.closest<HTMLElement>("button, a, summary, input, textarea, select, nav, header")
         : null;
       if (target) {
         const rect = target.getBoundingClientRect();
@@ -65,7 +65,7 @@ export function OrbitMotion() {
 
       // Drive strong, continuous parallax on every meaningful content layer on every route.
       kineticTargets = Array.from(document.querySelectorAll<HTMLElement>(
-        "main section, main article, main .glass, main li, main h1, main h2, main .orbit-scroll-scene, main .orbit-cinema-visual"
+        "main > section, main h1, main h2, main .orbit-scroll-scene, main .orbit-cinema-visual"
       ));
       kineticTargets.forEach((element, index) => {
         const rect = element.getBoundingClientRect();
@@ -73,11 +73,11 @@ export function OrbitMotion() {
         const center = rect.top + rect.height * .5;
         const travel = (window.innerHeight * .5 - center) / Math.max(window.innerHeight, 1);
         const clamped = Math.max(-1.15, Math.min(1.15, travel));
-        const intensity = element.matches("section") ? 82 : element.matches("article, .glass, li") ? 64 : 42;
+        const intensity = element.matches("section") ? 0 : 0;
         const y = clamped * intensity;
-        const scale = 1 + Math.max(0, 1 - Math.abs(clamped)) * (element.matches("section") ? .035 : .055);
-        const rotate = clamped * (element.matches("article, .glass") ? -2.4 : 1.1);
-        element.style.translate = `0px ${y.toFixed(1)}px`;
+        const scale = 1;
+        const rotate = 0;
+        element.style.translate = "none";
         element.style.scale = scale.toFixed(3);
         element.style.rotate = `0 0 ${rotate.toFixed(2)}deg`;
         element.style.setProperty("--kinetic-progress", clamped.toFixed(3));
