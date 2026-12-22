@@ -14,9 +14,56 @@ const MODES = [
 ] as const;
 const welcome: Msg = { id: "welcome", role: "assistant", text: "أنا ORBIT، مساعدك الشخصي. احكيلي محتاج تعمل إيه، ونرتّبها خطوة بخطوة. أقدر أبحث في ذكرياتك وأساعدك تخطط وتحوّل كلامك لمهام." };
 
-function readChats(): Chat[] {
-  try { const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); return Array.isArray(value) ? value.filter((x) => x && typeof x.id === "string" && Array.isArray(x.messages)) : []; }
-  catch { return []; }
+const DB_NAME = "orbit-local-data";
+const DB_VERSION = 1;
+const CHAT_STORE = "assistant-chats";
+
+function openLocalDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("IndexedDB غير متاح")); return; }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(CHAT_STORE)) db.createObjectStore(CHAT_STORE, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("تعذر فتح التخزين المحلي"));
+  });
+}
+async function readChats(): Promise<Chat[]> {
+  try {
+    const db = await openLocalDB();
+    const saved = await new Promise<Chat[]>((resolve, reject) => {
+      const request = db.transaction(CHAT_STORE, "readonly").objectStore(CHAT_STORE).getAll();
+      request.onsuccess = () => resolve(request.result as Chat[]);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    if (saved.length) return saved.sort((a, b) => b.updatedAt - a.updatedAt);
+    // One-time migration: preserve existing browser-local conversations.
+    const legacy = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const valid = Array.isArray(legacy) ? legacy.filter((x): x is Chat => x && typeof x.id === "string" && Array.isArray(x.messages)) : [];
+    if (valid.length) await writeChats(valid);
+    return valid;
+  } catch {
+    try {
+      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(value) ? value.filter((x) => x && typeof x.id === "string" && Array.isArray(x.messages)) : [];
+    } catch { return []; }
+  }
+}
+async function writeChats(chats: Chat[]): Promise<void> {
+  const db = await openLocalDB();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(CHAT_STORE, "readwrite");
+    const store = tx.objectStore(CHAT_STORE);
+    store.clear();
+    chats.forEach(chat => store.put(chat));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error("تعذر حفظ المحادثات"));
+  });
+  db.close();
 }
 function makeChat(): Chat { return { id: crypto.randomUUID(), title: "محادثة جديدة", updatedAt: Date.now(), messages: [welcome] }; }
 
@@ -24,6 +71,8 @@ export default function Assistant() {
   const { ready } = useStore();
   const [chats,setChats]=useState<Chat[]>([]);
   const [activeId,setActiveId]=useState("");
+  const [storageReady,setStorageReady]=useState(false);
+  const [storageStatus,setStorageStatus]=useState("جاري تجهيز الحفظ المحلي…");
   const [text,setText]=useState("");
   const [mode,setMode]=useState<(typeof MODES)[number]["id"]>("personal");
   const [busy,setBusy]=useState(false);
@@ -39,8 +88,8 @@ export default function Assistant() {
   const end=useRef<HTMLDivElement>(null);
   const active=useMemo(()=>chats.find(c=>c.id===activeId) ?? null,[chats,activeId]);
 
-  useEffect(()=>{ const saved=readChats(); const initial=saved.length?saved:[makeChat()]; setChats(initial); setActiveId(initial[0].id); },[]);
-  useEffect(()=>{ if(chats.length) localStorage.setItem(STORAGE_KEY,JSON.stringify(chats)); },[chats]);
+  useEffect(()=>{ let cancelled=false; void readChats().then(saved=>{ if(cancelled)return; const initial=saved.length?saved:[makeChat()]; setChats(initial); setActiveId(initial[0].id); setStorageStatus("الحفظ المحلي جاهز على هذا الجهاز"); }).catch(()=>{ if(cancelled)return; const initial=[makeChat()]; setChats(initial); setActiveId(initial[0].id); setStorageStatus("تعذر فتح التخزين المحلي؛ المحادثات الجديدة مؤقتة"); }).finally(()=>{if(!cancelled)setStorageReady(true);}); return ()=>{cancelled=true;}; },[]);
+  useEffect(()=>{ if(!storageReady||!chats.length)return; let cancelled=false; void writeChats(chats).then(()=>{if(!cancelled)setStorageStatus("تم الحفظ على هذا الجهاز");}).catch(()=>{if(!cancelled){setStorageStatus("تعذر الحفظ المحلي؛ تأكد من مساحة المتصفح");try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));}catch{}}}); return ()=>{cancelled=true;}; },[chats,storageReady]);
   useEffect(()=>{end.current?.scrollIntoView({block:"end",behavior:"smooth"})},[active?.messages,busy]);
   useEffect(()=>()=>{recognition.current?.stop(); liveEvents.current?.close(); livePeer.current?.close(); liveMic.current?.getTracks().forEach(track=>track.stop());},[]);
 
@@ -184,7 +233,7 @@ export default function Assistant() {
           <button className="btn-primary h-11 shrink-0" disabled={busy||!ready||!text.trim()}>إرسال</button>
         </form>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-          <p>Enter للإرسال · Shift + Enter لسطر جديد · المحادثات محفوظة على هذا المتصفح.</p>
+          <p>Enter للإرسال · Shift + Enter لسطر جديد · {storageStatus}</p>
           <span>الصوت المباشر يستخدم الميكروفون فقط أثناء الاتصال.</span>
         </div>
       </section>
