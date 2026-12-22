@@ -9,6 +9,7 @@ on:
       - "components/**"
       - "lib/**"
       - "electron/**"
+      - "scripts/**"
       - "electron-builder.yml"
       - "proxy.ts"
       - "package.json"
@@ -32,6 +33,12 @@ jobs:
         run: npm install
       - name: Build installer
         run: npm run desktop:dist
+        env:
+          DATABASE_URL: postgres://orbit:orbit@127.0.0.1:5432/orbit
+          NEON_AUTH_BASE_URL: https://example.neonauth.invalid
+          NEON_AUTH_COOKIE_SECRET: orbit-build-only-placeholder-secret-32chars
+      - name: Smoke test desktop route with production Next server
+        run: node scripts/smoke-desktop.cjs
         env:
           DATABASE_URL: postgres://orbit:orbit@127.0.0.1:5432/orbit
           NEON_AUTH_BASE_URL: https://example.neonauth.invalid
