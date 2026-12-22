@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 const links = [
   { href: "/features", label: "المميزات" },
   { href: "/download", label: "التحميل" },
+  { href: "/updates", label: "التحديثات" },
   { href: "/pricing", label: "الاشتراكات" },
   { href: "/about", label: "عن ORBIT" },
 ];
