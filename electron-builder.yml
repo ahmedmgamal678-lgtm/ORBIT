@@ -1,5 +1,6 @@
 appId: com.orbit.desktop
 productName: ORBIT
+artifactName: ORBIT-Setup-${version}.${ext}
 directories:
   output: release
 asar: false
