@@ -6,10 +6,11 @@ export const metadata = {
   description: "Download ORBIT Desktop and its latest Windows updates.",
 };
 
+const version = "0.2.1";
 const installerUrl =
-  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Setup-0.2.0.exe";
+  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Setup-0.2.1.exe";
 const updateUrl =
-  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Update.exe";
+  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Update-0.2.1.exe";
 
 export default function DownloadPage() {
   return (
@@ -26,11 +27,11 @@ export default function DownloadPage() {
             <div className="text-3xl">▣</div>
             <h2 className="mt-5 font-display text-2xl font-semibold">ORBIT Desktop</h2>
             <p className="mt-3 text-sm leading-7 text-mist">
-              Version 0.2.0 · Windows 10/11 · 64-bit
+              Version {version} · Windows 10/11 · 64-bit
             </p>
             <p className="mt-1 text-xs text-zinc-500">Installer size: approximately 202 MB</p>
-            <a href={installerUrl} className="btn-primary mt-7 inline-flex items-center justify-center" aria-label="Download ORBIT for Windows">
-              Download for Windows
+            <a href={installerUrl} className="btn-primary mt-7 inline-flex items-center justify-center" aria-label={`Download ORBIT Desktop version ${version} for Windows`}>
+              Download for Desktop · v{version}
             </a>
             <p className="mt-4 text-xs leading-6 text-zinc-500">
               Download the installer and follow the setup steps.
@@ -41,13 +42,13 @@ export default function DownloadPage() {
             <div className="text-3xl">↻</div>
             <h2 className="mt-5 font-display text-2xl font-semibold">ORBIT Updates</h2>
             <p className="mt-3 text-sm leading-7 text-mist">
-              Download the latest update directly. No releases page or extra steps.
+              Latest available version: {version}
             </p>
-            <a href={updateUrl} className="btn-primary mt-7 inline-flex items-center justify-center" aria-label="Download the latest ORBIT update">
-              Download Update
+            <a href={updateUrl} className="btn-primary mt-7 inline-flex items-center justify-center" aria-label={`Download the last ORBIT update version ${version}`}>
+              Download the Last Update · v{version}
             </a>
             <p className="mt-4 text-xs leading-6 text-zinc-500">
-              Close ORBIT and run the update installer over your current installation. No need to uninstall.
+              Close ORBIT and run this version-specific update installer over your current installation. No need to uninstall.
             </p>
           </article>
         </div>
