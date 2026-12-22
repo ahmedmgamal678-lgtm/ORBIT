@@ -11,7 +11,7 @@ let mainWindow;
 let logFile;
 
 function log(message) {
-  const line = `[${new Date().toISOString()}] ${message}\\n`;
+  const line = `[${new Date().toISOString()}] ${message}\n`;
   try { fs.appendFileSync(logFile, line, "utf8"); } catch {}
 }
 
@@ -50,8 +50,6 @@ async function startLocalApp() {
   process.env.PORT = String(PORT);
   process.env.HOSTNAME = "127.0.0.1";
 
-  // Run Next.js inside Electron's Node runtime. This avoids spawning
-  // electron.exe as a child Node process, which can fail silently on Windows.
   const next = require(path.join(appRoot, "node_modules", "next"));
   nextApp = next({ dev: false, dir: appRoot, hostname: "127.0.0.1", port: PORT });
   await nextApp.prepare();
@@ -71,13 +69,13 @@ async function startLocalApp() {
   await new Promise((resolve, reject) => {
     const request = http.get(APP_URL, response => {
       response.resume();
-      if (response.statusCode && response.statusCode < 500) resolve();
+      if (response.statusCode === 200) resolve();
       else reject(new Error(`ORBIT returned HTTP ${response.statusCode}`));
     });
-    request.setTimeout(10000, () => request.destroy(new Error("ORBIT local page timed out.")));
+    request.setTimeout(15000, () => request.destroy(new Error("ORBIT local page timed out.")));
     request.on("error", reject);
   });
-  log("Desktop route responded successfully.");
+  log("Desktop route responded with HTTP 200.");
 }
 
 async function createWindow() {
@@ -119,7 +117,7 @@ app.whenReady().then(async () => {
     log(`STARTUP FAILURE: ${error.stack || error.message}`);
     dialog.showErrorBox(
       "ORBIT startup error",
-      `${error.message}\\n\\nسجل التشخيص محفوظ هنا:\\n${logFile}`
+      `${error.message}\n\nسجل التشخيص محفوظ هنا:\n${logFile}`
     );
     app.quit();
   }
