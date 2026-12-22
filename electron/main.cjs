@@ -1,5 +1,4 @@
 const { app, BrowserWindow, shell, dialog } = require("electron");
-const { spawn } = require("node:child_process");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -7,71 +6,78 @@ const path = require("node:path");
 const PORT = 3210;
 const APP_URL = `http://127.0.0.1:${PORT}/desktop`;
 let server;
+let nextApp;
 let mainWindow;
 let logFile;
 
 function log(message) {
-  const line = `[${new Date().toISOString()}] ${message}\n`;
+  const line = `[${new Date().toISOString()}] ${message}\\n`;
   try { fs.appendFileSync(logFile, line, "utf8"); } catch {}
 }
 
-function waitForServer(url, timeout = 90000) {
-  const started = Date.now();
+function listen(httpServer, port) {
   return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = (error) => {
-      if (settled) return;
-      settled = true;
-      error ? reject(error) : resolve();
+    const onError = error => {
+      httpServer.off("listening", onListening);
+      reject(error);
     };
-    const probe = () => {
-      if (settled) return;
-      const request = http.get(url, response => {
-        response.resume();
-        if (response.statusCode && response.statusCode < 500) finish();
-        else retry();
-      });
-      request.on("error", retry);
-      request.setTimeout(2000, () => request.destroy());
+    const onListening = () => {
+      httpServer.off("error", onError);
+      resolve();
     };
-    const retry = () => {
-      if (Date.now() - started > timeout) finish(new Error("The local ORBIT server did not respond within 90 seconds."));
-      else setTimeout(probe, 500);
-    };
-    probe();
+    httpServer.once("error", onError);
+    httpServer.once("listening", onListening);
+    httpServer.listen(port, "127.0.0.1");
   });
 }
 
 async function startLocalApp() {
   const appRoot = app.getAppPath();
-  const nextCli = path.join(appRoot, "node_modules", "next", "dist", "bin", "next");
+  const nextPackage = path.join(appRoot, "node_modules", "next", "package.json");
+  const buildDir = path.join(appRoot, ".next");
   log(`App root: ${appRoot}`);
-  log(`Next CLI: ${nextCli}`);
+  log(`Next package: ${nextPackage}`);
+  log(`Build directory exists: ${fs.existsSync(buildDir)}`);
 
-  if (!fs.existsSync(nextCli)) {
-    throw new Error("ORBIT is missing its local Next.js runtime files. Please reinstall the latest installer.");
+  if (!fs.existsSync(nextPackage)) {
+    throw new Error("ملفات تشغيل ORBIT غير مكتملة. أعد تثبيت آخر تحديث.");
+  }
+  if (!fs.existsSync(buildDir)) {
+    throw new Error("ملفات واجهة ORBIT غير موجودة داخل التثبيت. تعذر تشغيل البرنامج.");
   }
 
-  server = spawn(process.execPath, [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(PORT)], {
-    cwd: appRoot,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", PORT: String(PORT), HOSTNAME: "127.0.0.1" },
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true
-  });
+  process.env.NODE_ENV = "production";
+  process.env.PORT = String(PORT);
+  process.env.HOSTNAME = "127.0.0.1";
 
-  server.stdout.on("data", chunk => log(`SERVER: ${chunk.toString().trim()}`));
-  server.stderr.on("data", chunk => log(`SERVER ERROR: ${chunk.toString().trim()}`));
-  server.on("error", error => log(`SPAWN ERROR: ${error.stack || error.message}`));
-  server.on("exit", (code, signal) => {
-    log(`SERVER EXIT: code=${code}, signal=${signal}`);
-    if (!app.isQuitting && code !== 0) {
-      dialog.showErrorBox("ORBIT could not start", `The ORBIT background service stopped.\n\nDetails saved to:\n${logFile}`);
-      app.quit();
-    }
-  });
+  // Run Next.js inside Electron's Node runtime. This avoids spawning
+  // electron.exe as a child Node process, which can fail silently on Windows.
+  const next = require(path.join(appRoot, "node_modules", "next"));
+  nextApp = next({ dev: false, dir: appRoot, hostname: "127.0.0.1", port: PORT });
+  await nextApp.prepare();
+  log("Next.js production app prepared.");
 
-  await waitForServer(APP_URL);
-  log("Local server is ready.");
+  const handler = nextApp.getRequestHandler();
+  server = http.createServer((request, response) => {
+    Promise.resolve(handler(request, response)).catch(error => {
+      log(`REQUEST ERROR: ${error.stack || error.message}`);
+      if (!response.headersSent) response.writeHead(500);
+      response.end("ORBIT could not render this page.");
+    });
+  });
+  await listen(server, PORT);
+  log(`Local server listening on ${APP_URL}`);
+
+  await new Promise((resolve, reject) => {
+    const request = http.get(APP_URL, response => {
+      response.resume();
+      if (response.statusCode && response.statusCode < 500) resolve();
+      else reject(new Error(`ORBIT returned HTTP ${response.statusCode}`));
+    });
+    request.setTimeout(10000, () => request.destroy(new Error("ORBIT local page timed out.")));
+    request.on("error", reject);
+  });
+  log("Desktop route responded successfully.");
 }
 
 async function createWindow() {
@@ -90,6 +96,7 @@ async function createWindow() {
       sandbox: true
     }
   });
+
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) shell.openExternal(url);
@@ -110,13 +117,18 @@ app.whenReady().then(async () => {
     await createWindow();
   } catch (error) {
     log(`STARTUP FAILURE: ${error.stack || error.message}`);
-    dialog.showErrorBox("ORBIT startup error", `${error.message}\n\nA diagnostic log was saved here:\n${logFile}`);
+    dialog.showErrorBox(
+      "ORBIT startup error",
+      `${error.message}\\n\\nسجل التشخيص محفوظ هنا:\\n${logFile}`
+    );
     app.quit();
   }
 });
 
 app.on("before-quit", () => {
-  app.isQuitting = true;
-  if (server && !server.killed) server.kill();
+  if (server && server.listening) server.close();
+  if (nextApp && typeof nextApp.close === "function") {
+    Promise.resolve(nextApp.close()).catch(error => log(`NEXT CLOSE ERROR: ${error.message}`));
+  }
 });
 app.on("window-all-closed", () => app.quit());
