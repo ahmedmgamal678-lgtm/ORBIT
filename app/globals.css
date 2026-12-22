@@ -164,14 +164,14 @@ main .glass::after {
 }
 main .glass:hover::after { background-position: 220% 0; }
 main .glass:hover {
-  transform: translateY(-9px) scale(1.012);
+  transform: scale(1.025);
   border-color: rgba(167,139,250,.48);
   box-shadow: 0 22px 70px -35px rgba(139,92,246,.65);
 }
 main article:nth-child(3n + 1) { animation-delay: -.8s; }
 main article:nth-child(3n + 2) { animation-delay: -2.4s; }
 main article:nth-child(3n) { animation-delay: -4s; }
-main details:hover { background: rgba(255,255,255,.035); padding-left: 30px; padding-right: 30px; }
+main details:hover { background: rgba(255,255,255,.035); }
 main details[open] { background: rgba(139,92,246,.07); }
 main details summary span { transition: transform .35s ease, color .35s ease; }
 main details[open] summary span { color: #a78bfa; transform: rotate(135deg) scale(1.2); }
@@ -237,7 +237,7 @@ a:not(.btn):hover { text-shadow: 0 0 18px rgba(167,139,250,.45); }
   }
 }
 @media (hover: none) {
-  main .glass:active { transform: scale(.985); }
+  main .glass:active { transform: scale(1); }
   .btn:active { filter: brightness(1.15); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1564,4 +1564,21 @@ main > section::before {
     inset -30px -28px 68px rgba(0,0,0,.68),
     inset 12px 12px 34px rgba(255,255,255,.2),
     inset 0 0 28px rgba(157,125,255,.18) !important;
+}
+
+
+/* Public landing cards: stable position, gentle zoom only on hover. */
+main article,
+main .glass {
+  translate: none !important;
+  rotate: none !important;
+}
+main article:hover,
+main .glass:hover {
+  translate: none !important;
+  rotate: none !important;
+  transform: scale(1.025);
+}
+@media (prefers-reduced-motion: reduce) {
+  main article:hover, main .glass:hover { transform: none; }
 }
