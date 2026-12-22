@@ -24,8 +24,9 @@ export default function DownloadPage() {
             <div className="text-3xl">▣</div>
             <h2 className="mt-5 font-display text-2xl font-semibold">ORBIT Desktop</h2>
             <p className="mt-3 text-sm leading-7 text-mist">
-              Windows 10/11 · 64-bit · Installer package
+              Version 0.2.0 · Windows 10/11 · 64-bit
             </p>
+            <p className="mt-1 text-xs text-zinc-500">Installer size: approximately 202 MB</p>
             <a
               href={installerUrl}
               className="btn-primary mt-7 inline-flex items-center justify-center"
@@ -34,8 +35,8 @@ export default function DownloadPage() {
               Download for Windows
             </a>
             <p className="mt-4 text-xs leading-6 text-zinc-500">
-              If the installer is not available yet, the Windows build is still being prepared.
-              The button will download the official installer as soon as the build is published.
+              Download the installer, open it, and follow the setup steps. Only install software
+              from sources you trust.
             </p>
           </article>
 
@@ -43,7 +44,7 @@ export default function DownloadPage() {
             <div className="text-3xl">↻</div>
             <h2 className="mt-5 font-display text-2xl font-semibold">Updates and releases</h2>
             <p className="mt-3 text-sm leading-7 text-mist">
-              Official Windows releases will be published here with the latest installer.
+              See the published ORBIT Desktop versions and release notes.
             </p>
             <a
               href="https://github.com/ahmedmgamal678-lgtm/ORBIT/releases"
