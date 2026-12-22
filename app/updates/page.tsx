@@ -6,7 +6,7 @@ export const metadata = {
 };
 
 const updateUrl =
-  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Setup-0.2.0.exe";
+  "https://github.com/ahmedmgamal678-lgtm/ORBIT/releases/download/desktop-latest/ORBIT-Update.exe";
 
 export default function UpdatesPage() {
   return (
@@ -22,11 +22,7 @@ export default function UpdatesPage() {
           <p className="text-xs tracking-widest text-violet-300">LATEST UPDATE</p>
           <h2 className="mt-2 font-display text-2xl font-semibold">ORBIT Desktop v0.2.0</h2>
           <p className="mt-2 text-sm text-mist">Windows 10/11 · 64-bit</p>
-          <a
-            href={updateUrl}
-            className="btn-primary mt-8 inline-flex items-center justify-center"
-            aria-label="Download the latest ORBIT update for Windows"
-          >
+          <a href={updateUrl} className="btn-primary mt-8 inline-flex items-center justify-center" aria-label="Download the latest ORBIT update for Windows">
             Download Update
           </a>
           <p className="mt-4 text-xs leading-6 text-zinc-500">
