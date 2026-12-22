@@ -1,6 +1,38 @@
 {
-  "name":"orbit","version":"0.2.0","private":true,
-  "scripts":{"dev":"next dev","build":"next build","start":"next start","lint":"eslint ."},
-  "dependencies":{"@neon/auth":"latest","next":"^16.0.0","postgres":"^3.4.7","react":"^19.0.0","react-dom":"^19.0.0"},
-  "devDependencies":{"@types/node":"^22.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0","autoprefixer":"^10.4.20","eslint":"^9.0.0","eslint-config-next":"^16.0.0","postcss":"^8.4.49","tailwindcss":"^3.4.17","typescript":"^5.7.0"}
+  "name": "orbit",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "desktop:dev": "concurrently -k \"next dev --hostname 127.0.0.1 --port 3210\" \"wait-on http://127.0.0.1:3210 && cross-env ORBIT_DEV_SERVER=1 electron .\"",
+    "desktop:pack": "npm run build && electron-builder --dir --win",
+    "desktop:dist": "npm run build && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@neon/auth": "latest",
+    "next": "^16.0.0",
+    "postgres": "^3.4.7",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.0.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.0",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12",
+    "wait-on": "^8.0.3"
+  },
+  "main": "electron/main.cjs"
 }
