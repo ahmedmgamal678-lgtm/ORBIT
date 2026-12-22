@@ -31,6 +31,10 @@ jobs:
         run: npm install
       - name: Build installer
         run: npm run desktop:dist
+        env:
+          DATABASE_URL: postgres://orbit:orbit@127.0.0.1:5432/orbit
+          NEON_AUTH_BASE_URL: https://example.neonauth.invalid
+          NEON_AUTH_COOKIE_SECRET: orbit-build-only-placeholder-secret-32chars
       - name: Publish installer to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
