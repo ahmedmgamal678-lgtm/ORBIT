@@ -1,16 +1,4 @@
 import { Page } from "@/components/Page";
 import { Pricing } from "@/components/Pricing";
-
-export const metadata = { title: "Pricing — ORBIT" };
-
-export default function PricingPage() {
-  return (
-    <Page>
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <h1 className="font-display text-4xl font-semibold">Pricing</h1>
-        <p className="mb-12 mt-4 max-w-xl text-mist">Start free. Upgrade when you need more room.</p>
-        <Pricing />
-      </section>
-    </Page>
-  );
-}
+export const metadata={title:"الاشتراكات — ORBIT",description:"خطط ORBIT الشهرية بالدولار الأمريكي."};
+export default function PricingPage(){return <Page><section className="mx-auto max-w-6xl px-5 py-20"><p className="text-xs tracking-[.25em] text-violet-300">ORBIT MEMBERSHIP</p><h1 className="mt-3 font-display text-4xl font-semibold">اختار خطتك</h1><p className="mb-12 mt-4 max-w-2xl leading-7 text-mist">الأسعار شهرية بالدولار الأمريكي. تفاصيل حدود كل خطة قابلة للتحديد قبل إطلاق نظام الاشتراكات الفعلي.</p><Pricing/><p className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-5 text-sm leading-7 text-mist">الدفع الإلكتروني لم يتم ربطه حتى الآن. لن يتم تحصيل أي مبلغ من هذه الصفحة قبل تفعيل بوابة دفع آمنة وإظهار شروط الاشتراك والتجديد والإلغاء بوضوح.</p></section></Page>}
