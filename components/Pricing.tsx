@@ -1,20 +1,3 @@
 import Link from "next/link";
-import { plans } from "@/lib/content";
-
-export function Pricing() {
-  return (
-    <div className="grid gap-5 md:grid-cols-3">
-      {plans.map((p) => (
-        <div key={p.name} className={`glass flex flex-col p-7 ${p.featured ? "rounded-[2rem] border-violet/60 shadow-[0_0_60px_-15px_rgba(139,92,246,0.6)]" : "rounded-2xl"}`}>
-          <h3 className="font-display text-lg font-semibold">{p.name}</h3>
-          <p className="mt-4 font-display text-4xl font-semibold">{p.price}</p>
-          <p className="mt-1 text-sm text-mist">{p.note}</p>
-          <ul className="mt-6 flex-1 space-y-2.5 text-sm text-zinc-300">
-            {p.items.map((i) => (<li key={i} className="flex gap-2"><span className="text-volt">✓</span>{i}</li>))}
-          </ul>
-          <Link href="/register" className={`mt-8 ${p.featured ? "btn-primary" : "btn-ghost"}`}>{p.cta}</Link>
-        </div>
-      ))}
-    </div>
-  );
-}
+const plans=[{name:"Free",price:"$0",desc:"للبداية",features:["الوصول إلى أوضاع ORBIT الخمسة","محادثات ومهام أساسية","تنظيم الذكريات"]},{name:"Pro",price:"$20",desc:"للاستخدام اليومي",features:["كل مزايا Free","حدود استخدام أعلى","ميزات إنتاجية إضافية"]},{name:"Plus",price:"$50",desc:"للاستخدام المكثف",features:["كل مزايا Pro","سعة أكبر للمحادثات والمهام","أدوات متقدمة عند توفرها"]},{name:"Max",price:"$100",desc:"للمشروعات",features:["كل مزايا Plus","حدود أعلى للاستخدام","إدارة أوسع للمشروعات"]},{name:"Full",price:"$300",desc:"أعلى خطة",features:["كل مزايا Max","أعلى حدود الاستخدام ضمن الخدمة","الميزات المتقدمة المتاحة"]}];
+export function Pricing(){return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{plans.map((p,i)=><article key={p.name} className={`flex flex-col rounded-2xl border p-5 ${i===4?"border-violet-400/50 bg-violet-500/[.07]":"border-white/10 bg-white/[.025]"}`}><h3 className="font-display text-lg font-semibold">{p.name}</h3><p className="mt-4 font-display text-3xl font-semibold">{p.price}<span className="ml-1 text-xs font-normal text-mist">/ شهر</span></p><p className="mt-1 text-xs text-mist">{p.desc}</p><ul className="mt-5 flex-1 space-y-3 text-xs leading-5 text-zinc-300">{p.features.map(f=><li key={f}>✓ {f}</li>)}</ul><Link href="/download" className="btn-ghost mt-6">{p.name==="Free"?"تحميل ORBIT":"تفاصيل الخطة"}</Link></article>)}</div>}
