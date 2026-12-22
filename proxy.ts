@@ -7,6 +7,7 @@ export default auth.middleware({
     "/about",
     "/features",
     "/download",
+    "/desktop",
     "/pricing",
     "/privacy",
     "/terms",
