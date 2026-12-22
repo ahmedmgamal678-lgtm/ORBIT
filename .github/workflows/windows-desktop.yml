@@ -1,0 +1,42 @@
+name: ORBIT Windows Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "electron/**"
+      - "electron-builder.yml"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/windows-desktop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build installer
+        run: npm run desktop:dist
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORBIT-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14
