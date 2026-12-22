@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "desktop:dev": "concurrently -k \"next dev --hostname 127.0.0.1 --port 3210\" \"wait-on http://127.0.0.1:3210 && cross-env ORBIT_DEV_SERVER=1 electron .\"",
-    "desktop:pack": "npm run build && electron-builder --dir --win",
-    "desktop:dist": "npm run build && electron-builder --win nsis"
+    "desktop:pack": "npm run build && electron-builder --dir --win --publish never",
+    "desktop:dist": "npm run build && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "@neon/auth": "latest",
