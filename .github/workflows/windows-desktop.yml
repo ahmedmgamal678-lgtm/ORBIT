@@ -1,4 +1,4 @@
-name: ORBIT Windows Desktop
+name: ORBIT Windows Desktop Installer
 
 on:
   workflow_dispatch:
