@@ -1,0 +1,25 @@
+appId: com.orbit.desktop
+productName: ORBIT
+directories:
+  output: release
+files:
+  - .next/**
+  - app/**
+  - components/**
+  - lib/**
+  - public/**
+  - node_modules/**
+  - package.json
+  - electron/**
+  - "!node_modules/.cache/**"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
