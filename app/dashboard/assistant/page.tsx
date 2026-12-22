@@ -12,6 +12,7 @@ const MODES = [
   {id:"personal",name:"Personal Mode",ar:"الشخصي",desc:"تنظيم اليوم، التعلم، العادات، والأهداف الشخصية."},
   {id:"business",name:"Business Mode",ar:"الأعمال",desc:"تخطيط المشاريع، التسويق، العملاء، وتحليل الأفكار التجارية."},
 ] as const;
+type ToolInfo = { id: string; label: string; description: string; risk: "read" | "write" | "external"; confirmationRequired: boolean; available: boolean; execution: "proposal_only" };
 const welcome: Msg = { id: "welcome", role: "assistant", text: "أنا ORBIT، مساعدك الشخصي. احكيلي محتاج تعمل إيه، ونرتّبها خطوة بخطوة. أقدر أبحث في ذكرياتك وأساعدك تخطط وتحوّل كلامك لمهام." };
 
 const DB_NAME = "orbit-local-data";
@@ -75,6 +76,8 @@ export default function Assistant() {
   const [storageStatus,setStorageStatus]=useState("جاري تجهيز الحفظ المحلي…");
   const [text,setText]=useState("");
   const [mode,setMode]=useState<(typeof MODES)[number]["id"]>("personal");
+  const [toolCatalog,setToolCatalog]=useState<ToolInfo[]>([]);
+  const [toolsStatus,setToolsStatus]=useState("جاري تحميل الأدوات...");
   const [busy,setBusy]=useState(false);
   const [listening,setListening]=useState(false);
   const recognition=useRef<any>(null);
@@ -91,6 +94,7 @@ export default function Assistant() {
   useEffect(()=>{ let cancelled=false; void readChats().then(saved=>{ if(cancelled)return; const initial=saved.length?saved:[makeChat()]; setChats(initial); setActiveId(initial[0].id); setStorageStatus("الحفظ المحلي جاهز على هذا الجهاز"); }).catch(()=>{ if(cancelled)return; const initial=[makeChat()]; setChats(initial); setActiveId(initial[0].id); setStorageStatus("تعذر فتح التخزين المحلي؛ المحادثات الجديدة مؤقتة"); }).finally(()=>{if(!cancelled)setStorageReady(true);}); return ()=>{cancelled=true;}; },[]);
   useEffect(()=>{ if(!storageReady||!chats.length)return; let cancelled=false; void writeChats(chats).then(()=>{if(!cancelled)setStorageStatus("تم الحفظ على هذا الجهاز");}).catch(()=>{if(!cancelled){setStorageStatus("تعذر الحفظ المحلي؛ تأكد من مساحة المتصفح");try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));}catch{}}}); return ()=>{cancelled=true;}; },[chats,storageReady]);
   useEffect(()=>{end.current?.scrollIntoView({block:"end",behavior:"smooth"})},[active?.messages,busy]);
+  useEffect(()=>{let cancelled=false;setToolsStatus("جاري تحميل الأدوات...");void fetch(`/api/tools?mode=${mode}`,{cache:"no-store"}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تحميل الأدوات");if(!cancelled){setToolCatalog(Array.isArray(data.tools)?data.tools:[]);setToolsStatus(data.executionEnabled?"الأدوات متاحة":"الأدوات للعرض والتجهيز فقط — التنفيذ غير مفعّل بعد");}}).catch(error=>{if(!cancelled)setToolsStatus(error instanceof Error?error.message:"تعذر تحميل الأدوات");});return()=>{cancelled=true;}},[mode]);
   useEffect(()=>()=>{recognition.current?.stop(); liveEvents.current?.close(); livePeer.current?.close(); liveMic.current?.getTracks().forEach(track=>track.stop());},[]);
 
   function toggleVoiceInput(){
@@ -220,6 +224,11 @@ export default function Assistant() {
       <section className="relative isolate flex min-h-[28rem] min-w-0 flex-col overflow-hidden p-1 sm:p-2">
         <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="اختيار وضع ORBIT">{MODES.map(item=><button key={item.id} type="button" onClick={()=>setMode(item.id)} aria-pressed={mode===item.id} className={`rounded-xl border px-3 py-2 text-left transition-colors ${mode===item.id?"border-violet-400/60 bg-violet-500/15 text-white":"border-white/10 text-zinc-400 hover:border-white/25 hover:text-white"}`}><span className="block text-xs font-semibold">{item.name}</span><span className="mt-1 block text-[10px] opacity-70">{item.ar}</span></button>)}</div>
         <p className="mb-2 text-xs text-violet-200">{MODES.find(item=>item.id===mode)?.desc}</p>
+        <details className="mb-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
+          <summary className="cursor-pointer text-xs font-medium text-violet-200">أدوات الوضع الحالي ({toolCatalog.length})</summary>
+          <p className="mt-2 text-[11px] text-zinc-500">{toolsStatus}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{toolCatalog.map(tool=><div key={tool.id} className="rounded-lg border border-white/5 px-3 py-2"><p className="text-xs font-medium text-zinc-200">{tool.label}</p><p className="mt-1 text-[10px] leading-5 text-zinc-500">{tool.description}</p><p className="mt-1 text-[10px] text-violet-300">{tool.confirmationRequired?"يتطلب تأكيدًا":"قراءة فقط"} · {tool.available?"متاح":"غير منفّذ بعد"}</p></div>)}</div>
+        </details>
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/20 blur-[110px]" />
         <div className="mb-3 flex items-center justify-between pb-3"><div><p className="font-medium">محادثة ORBIT</p><p className="text-xs text-mist">الوضع الحالي: {MODES.find(item=>item.id===mode)?.name} · السياق الأخير يُرسل مع رسالتك</p></div><span className="h-2 w-2 rounded-full bg-violet-400"/></div>
         <div className="flex-1 space-y-5 overflow-y-auto py-3" role="log" aria-live="polite">
