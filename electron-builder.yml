@@ -2,6 +2,7 @@ appId: com.orbit.desktop
 productName: ORBIT
 directories:
   output: release
+asar: false
 files:
   - .next/**
   - app/**
