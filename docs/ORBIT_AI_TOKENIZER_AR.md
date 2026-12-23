@@ -1,24 +1,40 @@
-# ORBIT AI — المرحلة الثالثة: Tokenizer عربي/إنجليزي
+# ORBIT AI — Tokenizer عربي/إنجليزي ودمجه بالتدريب
 
 أُضيف Tokenizer تجريبي من نوع byte-level BPE:
-- يحافظ على كل بايت UTF-8 كرمز أساسي، لذلك يستطيع تمثيل العربية والإنجليزية والرموز التعبيرية دون قاموس أحرف ثابت.
-- يتعلم دمج أزواج البايتات/الرموز المتكررة من النصوص المقدمة له.
+- يحافظ على كل بايت UTF-8 كرمز أساسي، لذلك يستطيع تمثيل العربية والإنجليزية والرموز التعبيرية.
+- يتعلم دمج أزواج الرموز المتكررة.
 - يدعم الحفظ والتحميل بصيغة JSON.
-- يملك byte fallback؛ أي نص جديد يظل قابلًا للترميز حتى لو لم يظهر في بيانات التدريب.
+- يملك byte fallback، فيظل أي نص جديد قابلًا للترميز.
 
-## التدريب
+## 1) تدريب القاموس
 
 ```powershell
 py -m pip install -r requirements-orbit-ai.txt
 py -m orbit_ai.train_tokenizer --data data/orbit_corpus.txt --vocab-size 512 --out artifacts/orbit-tokenizer.json
 ```
 
-## الاختبارات
+## 2) تدريب النموذج باستخدام BPE
 
 ```powershell
-py -m unittest tests.test_orbit_tokenizer -v
+py -m orbit_ai.train --data data/orbit_corpus.txt --tokenizer artifacts/orbit-tokenizer.json --steps 20 --context 32 --width 32 --layers 1 --heads 2 --batch-size 2 --eval-interval 10 --eval-iters 2 --out artifacts/orbit-bpe.pt
 ```
 
-## تنبيه هندسي
+يمكن زيادة الخطوات والأبعاد لاحقًا بعد استخدام مجموعة بيانات كبيرة ومرخصة وقياس الموارد. العينة الحالية داخل المستودع للاختبارات فقط وليست بيانات تدريب جادة.
 
-هذا إصدار أولي للتجارب، وليس بعدُ مدمجًا مع Transformer؛ النموذج الحالي ما زال يتوقع IDs من 0 إلى 255. الخطوة التالية هي تعديل النموذج والتدريب والاستدلال ليقرأوا قاموس الـBPE نفسه، مع حفظ نسخة الـtokenizer داخل checkpoint أو ربطه بإصدار ثابت. لا تستخدم tokenizer مدرّبًا على عينة المستودع الصغيرة باعتباره قاموسًا نهائيًا.
+## 3) تشغيل النموذج المحفوظ
+
+```powershell
+py -m orbit_ai.chat --checkpoint artifacts/orbit-bpe.pt
+```
+
+يُحفظ نوع الترميز وعمليات الدمج داخل checkpoint؛ لذلك لا يحتاج تشغيل المحادثة إلى ملف tokenizer منفصل.
+
+## 4) الاختبارات
+
+```powershell
+py -m unittest discover -s tests -v
+```
+
+## حدود الإصدار
+
+هذا BPE أولي مبني على تسلسل البايتات الكامل، وليس tokenizer إنتاجيًا مدربًا على corpus واسع أو مقسمًا إلى كلمات. تم دمجه الآن مع مسار التدريب والتشغيل المحلي، لكن لا يزال النموذج صغيرًا ومن الصفر، ولم يُثبت بعد أنه يقدم محادثة مفيدة. لا يوجد instruction tuning أو دمج مع تطبيق Electron. يلزم نجاح CI وتجربة محلية قبل اعتماد هذا المسار.
