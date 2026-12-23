@@ -27,8 +27,8 @@ export async function POST(req: Request) {
   // ORBIT is intentionally locked to PlugSky free models for this build. No provider fallback is allowed.\n  const gatewayToken = "";
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
   const providerKeys: Record<Provider, string> = { plugsky: process.env.PLUGSKY_API_KEY || "", openrouter: process.env.OPENROUTER_API_KEY || "", openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
-  const provider = (["plugsky","openrouter","openai","anthropic","gemini"] as Provider[]).find((name) => providerKeys[name]) || "openai";
-  const effectiveApiKey = providerKeys[provider];
+  const provider: Provider = "plugsky";
+  const effectiveApiKey = providerKeys.plugsky;
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
   const words = question.toLowerCase().split(/\s+/).filter(w=>w.length>1);
@@ -41,8 +41,8 @@ export async function POST(req: Request) {
 
 
   const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\n${m.content.slice(0,5000)}`).join("\n\n");
-  if (!gatewayToken && !effectiveApiKey) {
-    return Response.json({ error: "ORBIT AI is not configured. Add a provider API key in Vercel Environment Variables, then redeploy.", code: "AI_PROVIDER_NOT_CONFIGURED" }, { status: 503 });
+  if (!effectiveApiKey) {
+    return Response.json({ error: "PlugSky is not configured. Add PLUGSKY_API_KEY to the server environment. ORBIT will not use OpenRouter or another provider.", code: "PLUGSKY_NOT_CONFIGURED" }, { status: 503 });
   }
 
   const system = buildOrbitSystemPrompt(mode, ranked.map((memory) => ({ title: memory.title, content: memory.content })));
