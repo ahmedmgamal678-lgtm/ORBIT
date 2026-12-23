@@ -12,7 +12,6 @@ const MODES = [
   {id:"personal",name:"Personal Mode",ar:"الشخصي",desc:"تنظيم اليوم، التعلم، العادات، والأهداف الشخصية."},
   {id:"business",name:"Business Mode",ar:"الأعمال",desc:"تخطيط المشاريع، التسويق، العملاء، وتحليل الأفكار التجارية."},
 ] as const;
-type ToolInfo = { id: string; label: string; description: string; risk: "read" | "write" | "external"; confirmationRequired: boolean; available: boolean; execution: "proposal_only" };
 const welcome: Msg = { id: "welcome", role: "assistant", text: "أنا ORBIT، مساعدك الشخصي. احكيلي محتاج تعمل إيه، ونرتّبها خطوة بخطوة. أقدر أبحث في ذكرياتك وأساعدك تخطط وتحوّل كلامك لمهام." };
 
 const DB_NAME = "orbit-local-data";
@@ -76,8 +75,6 @@ export default function Assistant() {
   const [storageStatus,setStorageStatus]=useState("جاري تجهيز الحفظ المحلي…");
   const [text,setText]=useState("");
   const [mode,setMode]=useState<(typeof MODES)[number]["id"]>("personal");
-  const [toolCatalog,setToolCatalog]=useState<ToolInfo[]>([]);
-  const [toolsStatus,setToolsStatus]=useState("جاري تحميل الأدوات...");
   const [busy,setBusy]=useState(false);
   const [listening,setListening]=useState(false);
   const recognition=useRef<any>(null);
@@ -94,7 +91,6 @@ export default function Assistant() {
   useEffect(()=>{ let cancelled=false; void readChats().then(saved=>{ if(cancelled)return; const initial=saved.length?saved:[makeChat()]; setChats(initial); setActiveId(initial[0].id); setStorageStatus("الحفظ المحلي جاهز على هذا الجهاز"); }).catch(()=>{ if(cancelled)return; const initial=[makeChat()]; setChats(initial); setActiveId(initial[0].id); setStorageStatus("تعذر فتح التخزين المحلي؛ المحادثات الجديدة مؤقتة"); }).finally(()=>{if(!cancelled)setStorageReady(true);}); return ()=>{cancelled=true;}; },[]);
   useEffect(()=>{ if(!storageReady||!chats.length)return; let cancelled=false; void writeChats(chats).then(()=>{if(!cancelled)setStorageStatus("تم الحفظ على هذا الجهاز");}).catch(()=>{if(!cancelled){setStorageStatus("تعذر الحفظ المحلي؛ تأكد من مساحة المتصفح");try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));}catch{}}}); return ()=>{cancelled=true;}; },[chats,storageReady]);
   useEffect(()=>{end.current?.scrollIntoView({block:"end",behavior:"smooth"})},[active?.messages,busy]);
-  useEffect(()=>{let cancelled=false;setToolsStatus("جاري تحميل الأدوات...");void fetch(`/api/tools?mode=${mode}`,{cache:"no-store"}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر تحميل الأدوات");if(!cancelled){setToolCatalog(Array.isArray(data.tools)?data.tools:[]);setToolsStatus(data.executionEnabled?"الأدوات متاحة":"الأدوات للعرض والتجهيز فقط — التنفيذ غير مفعّل بعد");}}).catch(error=>{if(!cancelled)setToolsStatus(error instanceof Error?error.message:"تعذر تحميل الأدوات");});return()=>{cancelled=true;}},[mode]);
   useEffect(()=>()=>{recognition.current?.stop(); liveEvents.current?.close(); livePeer.current?.close(); liveMic.current?.getTracks().forEach(track=>track.stop());},[]);
 
   function toggleVoiceInput(){
@@ -189,63 +185,57 @@ export default function Assistant() {
   function newChat(){ const chat=makeChat(); setChats(old=>[chat,...old]); setActiveId(chat.id); }
   function removeChat(id:string){ const remaining=chats.filter(c=>c.id!==id); const next=remaining.length?remaining:[makeChat()]; setChats(next); if(activeId===id)setActiveId(next[0].id); }
 
+  function detectRequestedMode(question:string):(typeof MODES)[number]["id"]|null {
+    const value=question.toLowerCase();
+    if(!/(ادخل|دخلني|حوّلني|حولني|switch|enter|change).{0,24}(مود|mode)|مود|mode/.test(value)) return null;
+    if(/game|الألعاب|الالعاب|الجيم/.test(value)) return "game";
+    if(/work|الشغل|العمل/.test(value)) return "work";
+    if(/free|الجهاز|حر/.test(value)) return "free";
+    if(/personal|الشخصي|شخصي/.test(value)) return "personal";
+    if(/business|الأعمال|الاعمال|بيزنس/.test(value)) return "business";
+    return null;
+  }
   async function send(e:React.FormEvent){
     e.preventDefault(); const question=text.trim();
     if(!question||busy||!ready||!active)return;
+    const requestedMode=detectRequestedMode(question); const activeMode=requestedMode??mode;
+    if(requestedMode)setMode(requestedMode);
     const userMessage:Msg={id:crypto.randomUUID(),role:"user",text:question};
     const prior=active.messages.filter(m=>m.id!=="welcome").slice(-12);
     const pending=[...active.messages,userMessage];
     updateMessages(active.id,pending); setText(""); setBusy(true);
     try{
-      const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,mode,history:[...prior,userMessage].map(m=>({role:m.role,text:m.text}))})});
+      const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,mode:activeMode,history:[...prior,userMessage].map(m=>({role:m.role,text:m.text}))})});
       const data=await response.json(); if(!response.ok)throw new Error(data.error||"تعذر الحصول على رد.");
       updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:data.answer,sources:data.sources}]);
     }catch(error){updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:error instanceof Error?error.message:"حصل خطأ. جرّب تاني."}]);}
     finally{setBusy(false);}
   }
 
-  return <div className="flex min-h-[calc(100vh-8rem)] flex-col gap-4 lg:h-[calc(100vh-4rem)]">
+  return <div className="flex h-[100dvh] min-h-[600px] w-full overflow-hidden bg-[#0b0b0c] text-white">
     <audio ref={liveAudio} autoPlay className="hidden" />
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="font-display text-2xl font-semibold">ORBIT Assistant</h1><p className="mt-1 text-sm text-mist">مساعدك الشخصي لتنظيم أفكارك ومهامك ومحادثاتك.</p>{liveStatus?<p className="mt-1 text-xs text-violet-300" role="status">{liveStatus}</p>:null}</div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button disabled={liveConnecting} onClick={liveVoice?stopLiveVoice:startLiveVoice} className={liveVoice?"rounded-full border border-rose-400/40 px-4 py-2 text-sm text-rose-300":"rounded-full border border-violet-400/40 px-4 py-2 text-sm text-violet-200 hover:bg-violet-400/10"}>{liveVoice?"إنهاء الصوت":liveConnecting?"جاري الاتصال...":"🎙️ محادثة صوتية مباشرة"}</button>
-        <button onClick={newChat} className="btn-primary">＋ محادثة جديدة</button>
+    <aside className="hidden w-[260px] shrink-0 flex-col border-r border-white/[0.07] bg-[#111113] md:flex">
+      <div className="flex items-center justify-between px-5 py-5"><b className="text-lg">ORBIT</b><span className="text-xl text-violet-300">✧</span></div>
+      <button onClick={newChat} className="mx-3 mb-4 rounded-xl border border-white/10 px-3 py-3 text-left text-sm hover:bg-white/[0.06]">＋ محادثة جديدة</button>
+      <p className="px-4 pb-2 text-xs text-zinc-500">محادثاتك</p>
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2">{chats.map(c=><div key={c.id} className={`group flex rounded-lg ${c.id===activeId?"bg-white/[0.07] text-white":"text-zinc-400 hover:bg-white/[0.04]"}`}><button onClick={()=>setActiveId(c.id)} className="min-w-0 flex-1 truncate px-3 py-2.5 text-left text-sm">{c.title}</button><button onClick={()=>removeChat(c.id)} aria-label="حذف المحادثة" className="px-2 opacity-0 group-hover:opacity-100">×</button></div>)}</div>
+      <p className="border-t border-white/[0.07] px-4 py-3 text-[11px] text-zinc-600">{storageStatus}</p>
+    </aside>
+    <section className="flex min-w-0 flex-1 flex-col">
+      <header className="flex h-[60px] shrink-0 items-center justify-between border-b border-white/[0.07] px-5"><span className="text-sm text-zinc-400 md:hidden">ORBIT</span><span className="hidden text-sm text-zinc-400 md:block">مساعدك الشخصي</span><button onClick={newChat} className="rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-white/[0.06] md:hidden">＋ محادثة جديدة</button></header>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-[850px] flex-1 flex-col overflow-y-auto px-4 pb-8 pt-9 sm:px-8" role="log" aria-live="polite">
+          <div className="flex-1 space-y-8">{(active?.messages??[]).map(m=><div key={m.id} className={m.role==="user"?"flex justify-end":"flex justify-start"}>{m.role==="user"?<p className="max-w-[82%] rounded-3xl bg-[#29292d] px-5 py-3 text-[15px] leading-7 whitespace-pre-wrap">{m.text}</p>:<div className="w-full max-w-[780px] py-1 text-[15px] leading-8"><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-violet-200"><span className="grid h-6 w-6 place-items-center rounded-full bg-violet-500/15">✧</span>ORBIT</div><p className="whitespace-pre-wrap">{m.text}</p>{m.sources?.length?<p className="mt-3 text-xs text-zinc-500">المصادر: {m.sources.join("، ")}</p>:null}</div>}</div>)}{busy?<p className="text-sm text-zinc-400">ORBIT بيفكر…</p>:null}<div ref={end}/></div>
+        </div>
+        <div className="shrink-0 px-4 pb-5 sm:px-8"><div className="mx-auto max-w-[850px]">
+          <form onSubmit={send} className="flex items-end gap-2 rounded-[26px] border border-white/[0.12] bg-[#202023] p-2 shadow-xl focus-within:border-violet-400/50">
+            <button type="button" onClick={toggleVoiceInput} disabled={!ready||busy} aria-label="التحدث" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-white/10 ${listening?"text-red-400":"text-zinc-300"}`}>{listening?"■":"🎙"}</button>
+            <textarea className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] leading-6 outline-none placeholder:text-zinc-500" rows={1} placeholder={ready?"اكتب رسالتك إلى ORBIT…":"جاري تحميل بياناتك…"} disabled={!ready||busy} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} aria-label="رسالتك"/>
+            <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-600 text-xl hover:bg-violet-500 disabled:opacity-40" aria-label="إرسال" disabled={busy||!ready||!text.trim()}>↑</button>
+          </form>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs text-zinc-500"><button disabled={liveConnecting} onClick={liveVoice?stopLiveVoice:startLiveVoice} className={liveVoice?"rounded-full px-3 py-1.5 text-rose-300":"rounded-full px-3 py-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-white"}>{liveVoice?"إنهاء المحادثة الصوتية":liveConnecting?"جاري الاتصال الصوتي…":"🎧 محادثة صوتية مباشرة"}</button>{liveStatus?<span role="status" className="text-violet-300">{liveStatus}</span>:<span>Enter للإرسال · Shift + Enter لسطر جديد</span>}</div>
+        </div></div>
       </div>
-    </div>
-    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
-      <aside className="max-h-44 overflow-y-auto p-1 lg:max-h-none">
-        <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-widest text-zinc-500">محادثاتك</p>
-        <div className="space-y-1">{chats.map(c=><div key={c.id} className={`flex items-center gap-1 border-b border-white/5 ${c.id===activeId?"text-white":"text-zinc-400 hover:text-white"}`}>
-          <button onClick={()=>setActiveId(c.id)} className="min-w-0 flex-1 truncate px-3 py-2.5 text-left text-sm">{c.title}</button>
-          <button onClick={()=>removeChat(c.id)} aria-label="حذف المحادثة" className="px-2 text-zinc-500 hover:text-red-400">×</button>
-        </div>)}</div>
-      </aside>
-      <section className="relative isolate flex min-h-[28rem] min-w-0 flex-col overflow-hidden p-1 sm:p-2">
-        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="اختيار وضع ORBIT">{MODES.map(item=><button key={item.id} type="button" onClick={()=>setMode(item.id)} aria-pressed={mode===item.id} className={`rounded-xl border px-3 py-2 text-left transition-colors ${mode===item.id?"border-violet-400/60 bg-violet-500/15 text-white":"border-white/10 text-zinc-400 hover:border-white/25 hover:text-white"}`}><span className="block text-xs font-semibold">{item.name}</span><span className="mt-1 block text-[10px] opacity-70">{item.ar}</span></button>)}</div>
-        <p className="mb-2 text-xs text-violet-200">{MODES.find(item=>item.id===mode)?.desc}</p>
-        <details className="mb-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
-          <summary className="cursor-pointer text-xs font-medium text-violet-200">أدوات الوضع الحالي ({toolCatalog.length})</summary>
-          <p className="mt-2 text-[11px] text-zinc-500">{toolsStatus}</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{toolCatalog.map(tool=><div key={tool.id} className="rounded-lg border border-white/5 px-3 py-2"><p className="text-xs font-medium text-zinc-200">{tool.label}</p><p className="mt-1 text-[10px] leading-5 text-zinc-500">{tool.description}</p><p className="mt-1 text-[10px] text-violet-300">{tool.confirmationRequired?"يتطلب تأكيدًا":"قراءة فقط"} · {tool.available?"متاح":"غير منفّذ بعد"}</p></div>)}</div>
-        </details>
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/20 blur-[110px]" />
-        <div className="mb-3 flex items-center justify-between pb-3"><div><p className="font-medium">محادثة ORBIT</p><p className="text-xs text-mist">الوضع الحالي: {MODES.find(item=>item.id===mode)?.name} · السياق الأخير يُرسل مع رسالتك</p></div><span className="h-2 w-2 rounded-full bg-violet-400"/></div>
-        <div className="flex-1 space-y-5 overflow-y-auto py-3" role="log" aria-live="polite">
-          {(active?.messages??[]).map(m=><div key={m.id} className={`flex ${m.role==="user"?"justify-end":"justify-start"}`}>
-            <div className="max-w-[90%] text-sm"><p className="mb-1 text-[10px] text-zinc-500">{m.role==="user"?"أنت":"ORBIT"}</p><p className="whitespace-pre-wrap leading-7">{m.text}</p>{m.sources?.length?<p className="mt-2 text-xs text-zinc-500">المصادر: {m.sources.join("، ")}</p>:null}</div>
-          </div>)}
-          {busy?<p className="text-sm text-mist">ORBIT بيفكر…</p>:null}<div ref={end}/>
-        </div>
-        <form onSubmit={send} className="mt-3 flex items-end gap-2 pt-3">\n          <button type="button" onClick={toggleVoiceInput} disabled={!ready||busy} aria-label={listening?"إيقاف الاستماع":"ابدأ التحدث"} title={listening?"إيقاف الاستماع":"ابدأ التحدث"} className={`h-11 shrink-0 px-3 text-sm ${listening?"text-red-400":"text-zinc-300 hover:text-white"}`}>{listening?"■":"🎙️"}</button>
-          <textarea className="field min-h-12 resize-y" rows={2} placeholder={ready?"اكتب اللي محتاجه…":"جاري تحميل بياناتك…"} disabled={!ready||busy} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} aria-label="رسالتك"/>
-          <button className="btn-primary h-11 shrink-0" disabled={busy||!ready||!text.trim()}>إرسال</button>
-        </form>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-          <p>Enter للإرسال · Shift + Enter لسطر جديد · {storageStatus}</p>
-          <span>الصوت المباشر يستخدم الميكروفون فقط أثناء الاتصال.</span>
-        </div>
-      </section>
-    </div>
+    </section>
   </div>;
 }
