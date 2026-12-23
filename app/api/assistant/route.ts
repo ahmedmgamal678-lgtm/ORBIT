@@ -127,7 +127,6 @@ export async function POST(req: Request) {
         code: "ALL_FREE_PROVIDERS_FAILED",
       }, { status: 502 });
     }
-    if (!answer.trim()) return Response.json({error:"The provider returned an empty response. Please try again."},{status:502});
     return Response.json({answer:answer.trim(),sources:ranked.map(m=>m.title),provider:usedProvider});
   } catch (error) {
     const message = error instanceof Error && error.name==="AbortError" ? "The AI request timed out. Please try again." : "Could not reach the AI provider. Please try again.";
