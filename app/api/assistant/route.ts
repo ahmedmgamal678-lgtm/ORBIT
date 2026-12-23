@@ -71,11 +71,19 @@ export async function POST(req: Request) {
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const message = r.status === 401 ? "PlugSky API key rejected. Check the key in your server environment." :
-          r.status === 429 ? "PlugSky free-tier limit reached or service is busy. ORBIT stopped the request; no paid model was selected." :
-          r.status === 402 ? "PlugSky reports that this account cannot use the request. ORBIT will not switch to a paid plan." :
-          "PlugSky could not complete the request. Check the key, free model access, and account limits.";
-        return Response.json({ error: message }, { status: 502 });
+        const providerMessage = typeof data?.error?.message === "string"
+          ? data.error.message.slice(0, 240)
+          : typeof data?.message === "string" ? data.message.slice(0, 240) : "";
+        const message = r.status === 401
+          ? "PlugSky rejected the server key (401). Make sure PLUGSKY_API_KEY contains an active key created in PlugSky, not an OpenRouter key."
+          : r.status === 403
+            ? "PlugSky denied this key (403). The key may be missing chat/inference permission."
+            : r.status === 429
+              ? "PlugSky free-tier limit reached or service is busy. ORBIT stopped the request; no paid model was selected."
+              : r.status === 402
+                ? "PlugSky reports that this account cannot use the request. ORBIT will not switch to a paid plan."
+                : `PlugSky request failed (HTTP ${r.status}). ${providerMessage || "Check the PlugSky key, model access, and account limits."}`;
+        return Response.json({ error: message, code: `PLUGSKY_HTTP_${r.status}` }, { status: 502 });
       }
       answer = data.choices?.[0]?.message?.content ?? "";
     } else if (provider === "openrouter") {
