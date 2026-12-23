@@ -5,7 +5,7 @@ import { buildOrbitSystemPrompt } from "@/lib/orbit/core";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-type Provider = "openrouter" | "openai" | "anthropic" | "gemini";
+type Provider = "plugsky" | "openrouter" | "openai" | "anthropic" | "gemini";
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0,max) : "";
 
 export async function POST(req: Request) {
@@ -26,8 +26,8 @@ export async function POST(req: Request) {
   if (history.length && history[history.length - 1].role === "user" && history[history.length - 1].content === question) history = history.slice(0, -1);
   const gatewayToken = process.env.AI_GATEWAY_API_KEY || "";
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
-  const providerKeys: Record<Provider, string> = { openrouter: process.env.OPENROUTER_API_KEY || "", openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
-  const provider = (["openrouter","openai","anthropic","gemini"] as Provider[]).find((name) => providerKeys[name]) || "openai";
+  const providerKeys: Record<Provider, string> = { plugsky: process.env.PLUGSKY_API_KEY || "", openrouter: process.env.OPENROUTER_API_KEY || "", openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
+  const provider = (["plugsky","openrouter","openai","anthropic","gemini"] as Provider[]).find((name) => providerKeys[name]) || "openai";
   const effectiveApiKey = providerKeys[provider];
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
@@ -50,7 +50,34 @@ export async function POST(req: Request) {
   const timeout = setTimeout(()=>controller.abort(),25000);
   try {
     let answer = "";
-    if (provider === "openrouter") {
+    if (provider === "plugsky") {
+      // Free-tier guard: never allow a paid Plugsky model to be selected by environment configuration.
+      const configuredModel = process.env.PLUGSKY_MODEL || "plugsky-micro";
+      const model = configuredModel === "plugsky-lite" ? "plugsky-lite" : "plugsky-micro";
+      const r = await fetch("https://api.plugsky.com/v1/chat/completions", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Authorization": `Bearer ${effectiveApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.65,
+          max_tokens: 512,
+          messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const message = r.status === 401 ? "PlugSky API key rejected. Check the key in your server environment." :
+          r.status === 429 ? "PlugSky free-tier limit reached or service is busy. ORBIT stopped the request; no paid model was selected." :
+          r.status === 402 ? "PlugSky reports that this account cannot use the request. ORBIT will not switch to a paid plan." :
+          "PlugSky could not complete the request. Check the key, free model access, and account limits.";
+        return Response.json({ error: message }, { status: 502 });
+      }
+      answer = data.choices?.[0]?.message?.content ?? "";
+    } else if (provider === "openrouter") {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         signal: controller.signal,
