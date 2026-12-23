@@ -7,6 +7,7 @@ import torch
 
 from orbit_ai.model import OrbitGPT
 from orbit_ai.train import get_batch, load_corpus
+from orbit_ai.tokenizer import OrbitBPETokenizer
 
 
 class OrbitModelTests(unittest.TestCase):
@@ -28,13 +29,26 @@ class OrbitModelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "corpus.txt"
             path.write_text(("ORBIT learns from text. " * 30), encoding="utf-8")
-            train_data, val_data, chars, byte_count = load_corpus(path, 16, 0.1)
+            train_data, val_data, chars, token_count = load_corpus(path, 16, 0.1)
             self.assertGreater(len(train_data), len(val_data))
             self.assertEqual(chars, len(path.read_text(encoding="utf-8")))
-            self.assertEqual(byte_count, len(path.read_bytes()))
+            self.assertEqual(token_count, len(path.read_bytes()))
             x, y = get_batch(train_data, 2, 16, "cpu")
             self.assertEqual(tuple(x.shape), (2, 16))
             self.assertTrue(torch.equal(x[:, 1:], y[:, :-1]))
+
+    def test_bpe_corpus_uses_expanded_vocabulary(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "corpus.txt"
+            raw = "ORBIT يتعلم العربية والإنجليزية. " * 30
+            path.write_text(raw, encoding="utf-8")
+            tokenizer = OrbitBPETokenizer.train([raw], vocab_size=300, min_frequency=2)
+            train_data, val_data, chars, token_count = load_corpus(path, 8, 0.1, tokenizer)
+            self.assertEqual(chars, len(raw))
+            self.assertLess(token_count, len(raw.encode("utf-8")))
+            self.assertLess(int(torch.max(train_data)), tokenizer.vocab_size)
+            self.assertGreater(len(train_data), 0)
+            self.assertGreater(len(val_data), 0)
 
     def test_rejects_too_small_validation_split(self):
         with tempfile.TemporaryDirectory() as folder:
