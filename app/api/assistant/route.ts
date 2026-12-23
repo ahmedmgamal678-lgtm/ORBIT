@@ -24,7 +24,8 @@ export async function POST(req: Request) {
     return role && text ? [{ role, content: text }] : [];
   }) : [];
   if (history.length && history[history.length - 1].role === "user" && history[history.length - 1].content === question) history = history.slice(0, -1);
-  // ORBIT is locked to PlugSky free models; no provider fallback is allowed.\n  const gatewayToken = "";
+  // ORBIT is locked to PlugSky free models; no provider fallback is allowed.
+  const gatewayToken = "";
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
   const providerKeys: Record<Provider, string> = { plugsky: process.env.PLUGSKY_API_KEY || "", openrouter: process.env.OPENROUTER_API_KEY || "", openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
   const provider: Provider = "plugsky";
