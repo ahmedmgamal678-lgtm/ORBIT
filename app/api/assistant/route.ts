@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     return role && text ? [{ role, content: text }] : [];
   }) : [];
   if (history.length && history[history.length - 1].role === "user" && history[history.length - 1].content === question) history = history.slice(0, -1);
-  const gatewayToken = process.env.AI_GATEWAY_API_KEY || "";
+  // ORBIT is intentionally locked to PlugSky free models for this build. No provider fallback is allowed.\n  const gatewayToken = "";
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
   const providerKeys: Record<Provider, string> = { plugsky: process.env.PLUGSKY_API_KEY || "", openrouter: process.env.OPENROUTER_API_KEY || "", openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
   const provider = (["plugsky","openrouter","openai","anthropic","gemini"] as Provider[]).find((name) => providerKeys[name]) || "openai";
