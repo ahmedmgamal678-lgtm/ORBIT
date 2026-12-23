@@ -1,0 +1,19 @@
+"""Run a local byte-level ORBIT checkpoint. Output is model-generated, not API-backed."""
+from __future__ import annotations
+import argparse, torch
+from orbit_ai.model import OrbitGPT
+
+def main() -> None:
+    parser = argparse.ArgumentParser(); parser.add_argument("--checkpoint", default="artifacts/orbit-1.pt"); args = parser.parse_args()
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    saved = torch.load(args.checkpoint, map_location=device, weights_only=False)
+    model = OrbitGPT(**saved["config"]).to(device); model.load_state_dict(saved["model"]); model.eval()
+    print("ORBIT-1 local prototype. Type /exit to quit. This model only learns patterns from its training corpus.")
+    while True:
+        prompt = input("\nYou> ")
+        if prompt.strip() == "/exit": break
+        encoded = torch.tensor([list(prompt.encode("utf-8"))], dtype=torch.long, device=device)
+        output = model.generate(encoded, max_new_tokens=180, temperature=0.8)
+        print("ORBIT> " + bytes(output[0].tolist()).decode("utf-8", errors="replace"))
+
+if __name__ == "__main__": main()
