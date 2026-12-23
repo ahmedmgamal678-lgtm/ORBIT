@@ -40,6 +40,13 @@ export async function POST(req: Request) {
     return Response.json({ error: "toolId, mode, and object input are required." }, { status: 400 });
   }
 
+  let serializedInput: string;
+  try { serializedInput = JSON.stringify(data.input); }
+  catch { return Response.json({ error: "Input is not valid JSON." }, { status: 400 }); }
+  if (!serializedInput || serializedInput.length > 4_000) {
+    return Response.json({ error: "Action input is too large." }, { status: 413 });
+  }
+
   const plan = createOrbitActionPlan({
     toolId: data.toolId,
     mode: data.mode,
@@ -51,7 +58,7 @@ export async function POST(req: Request) {
       (id, user_id, tool_id, mode, status, steps, input, requires_confirmation, executable, message)
     VALUES
       (${plan.id}, ${userId}, ${plan.toolId}, ${plan.mode}, ${plan.status},
-       ${JSON.stringify(plan.steps)}::jsonb, ${JSON.stringify(data.input)}::jsonb,
+       ${JSON.stringify(plan.steps)}::jsonb, ${serializedInput}::jsonb,
        ${plan.requiresConfirmation}, false, ${plan.message})
     RETURNING id, tool_id AS "toolId", mode, status, steps,
       requires_confirmation AS "requiresConfirmation", executable, message,
