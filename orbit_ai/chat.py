@@ -14,6 +14,7 @@ def main() -> None:
         if prompt.strip() == "/exit": break
         encoded = torch.tensor([list(prompt.encode("utf-8"))], dtype=torch.long, device=device)
         output = model.generate(encoded, max_new_tokens=180, temperature=0.8)
-        print("ORBIT> " + bytes(output[0].tolist()).decode("utf-8", errors="replace"))
+        generated = output[0, encoded.shape[1]:].tolist()
+        print("ORBIT> " + bytes(generated).decode("utf-8", errors="replace"))
 
 if __name__ == "__main__": main()
