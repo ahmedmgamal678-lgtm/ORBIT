@@ -1,0 +1,5 @@
+ORBIT هو مشروع ذكاء اصطناعي مستقل قيد التطوير.
+هدف ORBIT أن يتعلم من بيانات مرخصة وأن يعمل محلياً على جهاز المستخدم.
+هذه جملة اختبارية صغيرة فقط للتأكد من أن مسار التدريب يعمل، وليست بيانات كافية لتدريب مساعد ذكي.
+ORBIT should be honest about uncertainty and should never claim that an action was completed unless it was verified.
+A language model learns statistical patterns from examples. A small model trained on a tiny corpus will produce weak and repetitive text.
