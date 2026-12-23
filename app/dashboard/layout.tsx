@@ -9,6 +9,7 @@ import { Icon } from "@/components/dash/Icon";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isAssistant = pathname.startsWith("/dashboard/assistant");
   const [open, setOpen] = useState(false);
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
@@ -20,14 +21,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <AuthGate>
     <StoreProvider>
-      <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
-        <aside className="sticky top-0 hidden h-screen border-r border-white/10 bg-black/40 lg:block"><Sidebar /></aside>
+      <div className={isAssistant ? "h-screen overflow-hidden" : "min-h-screen lg:grid lg:grid-cols-[250px_1fr]"}>
+        {!isAssistant && <aside className="sticky top-0 hidden h-screen border-r border-white/10 bg-black/40 lg:block"><Sidebar /></aside>}
 
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-black/70 px-4 py-3 backdrop-blur-xl lg:hidden">
+        {!isAssistant && <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-black/70 px-4 py-3 backdrop-blur-xl lg:hidden">
           <span className="font-display font-semibold">ORBIT</span>
           <button onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open} className="rounded-lg p-2 text-mist hover:bg-white/10 hover:text-white"><Icon name="menu" /></button>
-        </header>
-        {open && (
+        </header>}
+        {!isAssistant && open && (
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(false)} />
             <div className="page-in absolute inset-y-0 left-0 w-72 border-r border-white/10 bg-night">
@@ -37,8 +38,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         )}
 
-        <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
-          <div key={pathname} className="page-in mx-auto max-w-5xl">{children}</div>
+        <main className={isAssistant ? "h-screen min-w-0 overflow-hidden p-0" : "min-w-0 px-4 py-6 sm:px-8 sm:py-8"}>
+          <div key={pathname} className={isAssistant ? "h-full w-full" : "page-in mx-auto max-w-5xl"}>{children}</div>
         </main>
       </div>
       <Toasts />
