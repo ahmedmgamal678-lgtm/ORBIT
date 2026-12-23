@@ -52,14 +52,14 @@ export async function POST(req: Request) {
 
   const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\n${m.content.slice(0,5000)}`).join("\n\n");
   const system = buildOrbitSystemPrompt(mode, ranked.map((memory) => ({ title: memory.title, content: memory.content })));
-  const controller = new AbortController();
-  const timeout = setTimeout(()=>controller.abort(),25000);
   try {
     let answer = "";
     let lastProviderError = "All configured free AI providers are temporarily unavailable.";
     let usedProvider: string | null = null;
 
     for (const candidate of availableProviders) {
+      const controller = new AbortController();
+      const providerTimeout = setTimeout(() => controller.abort(), 8000);
       try {
         let endpoint = "";
         let model = "";
@@ -113,8 +113,11 @@ export async function POST(req: Request) {
         if ([400,401,402,403,404,408,429].includes(status) || status >= 500) continue;
         break;
       } catch (providerError) {
-        if (providerError instanceof Error && providerError.name === "AbortError") throw providerError;
-        lastProviderError = candidate + " could not be reached; trying the next configured provider.";
+        lastProviderError = providerError instanceof Error && providerError.name === "AbortError"
+          ? candidate + " timed out; trying the next configured provider."
+          : candidate + " could not be reached; trying the next configured provider.";
+      } finally {
+        clearTimeout(providerTimeout);
       }
     }
 
@@ -129,5 +132,5 @@ export async function POST(req: Request) {
   } catch (error) {
     const message = error instanceof Error && error.name==="AbortError" ? "The AI request timed out. Please try again." : "Could not reach the AI provider. Please try again.";
     return Response.json({error:message},{status:502});
-  } finally { clearTimeout(timeout); }
+  }
 }
