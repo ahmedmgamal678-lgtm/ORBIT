@@ -19,7 +19,8 @@ export default function DesktopWorkspace() {
   const [activeId, setActiveId] = useState("");
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("personal");
   const [draft, setDraft] = useState("");
-  const [ready, setReady] = useState(false);\n  const [sending, setSending] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [sending, setSending] = useState(false);
   const active = useMemo(() => chats.find(chat => chat.id === activeId) ?? null, [chats, activeId]);
 
   useEffect(() => {
