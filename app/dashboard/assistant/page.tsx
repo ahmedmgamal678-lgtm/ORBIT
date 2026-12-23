@@ -67,6 +67,38 @@ async function writeChats(chats: Chat[]): Promise<void> {
 }
 function makeChat(): Chat { return { id: crypto.randomUUID(), title: "محادثة جديدة", updatedAt: Date.now(), messages: [welcome] }; }
 
+
+function getWebsiteOpenTarget(question:string):{url:string;label:string}|null {
+  const match=question.trim().match(/^(?:(?:يا\\s*)?orbit[,،]?\\s*)?(?:من فضلك\\s*)?(?:افتح(?:لي)?|افتح\\s+لي|شغّل|شغل|open|launch)\\s+(.+?)\\s*[.!؟?]*$/i);
+  if(!match)return null;
+  let target=match[1].trim().replace(/^(?:لي\\s+)?/i,"").replace(/\\s+(?:في تبويب جديد|في تاب جديد|in a new tab)$/i,"").trim();
+  const sites:Array<[string,string,string[]]>=[
+    ["Google","https://www.google.com",["google","جوجل","غوغل"]],
+    ["YouTube","https://www.youtube.com",["youtube","يوتيوب"]],
+    ["Gmail","https://mail.google.com",["gmail","جيميل","جى ميل"]],
+    ["Google Maps","https://maps.google.com",["google maps","خرائط جوجل","خرائط"]],
+    ["Facebook","https://www.facebook.com",["facebook","فيسبوك"]],
+    ["Instagram","https://www.instagram.com",["instagram","انستجرام","إنستجرام"]],
+    ["TikTok","https://www.tiktok.com",["tiktok","تيك توك"]],
+    ["Wikipedia","https://www.wikipedia.org",["wikipedia","ويكيبيديا"]],
+    ["GitHub","https://github.com",["github","جيت هاب"]],
+    ["Vercel","https://vercel.com",["vercel","فيرسيل"]],
+    ["ChatGPT","https://chatgpt.com",["chatgpt","شات جي بي تي"]],
+    ["X","https://x.com",["x","تويتر"]],
+  ];
+  const normalized=target.toLocaleLowerCase().replace(/[،,]+$/,"").trim();
+  const known=sites.find(([, ,aliases])=>aliases.includes(normalized));
+  if(known)return {label:known[0],url:known[1]};
+  try{
+    const candidate=/^https:\\/\\//i.test(target)?target:/^[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?:\\/[^\\s]*)?$/i.test(target)?`https://${target}`:"";
+    if(candidate){
+      const parsed=new URL(candidate);
+      if(parsed.protocol==="https:"&&parsed.hostname.includes(".")&&!parsed.username&&!parsed.password)return {label:parsed.hostname,url:parsed.toString()};
+    }
+  }catch{/* Ignore invalid destinations. */}
+  return null;
+}
+
 export default function Assistant() {
   const { ready } = useStore();
   const [chats,setChats]=useState<Chat[]>([]);
@@ -203,7 +235,15 @@ export default function Assistant() {
     const userMessage:Msg={id:crypto.randomUUID(),role:"user",text:question};
     const prior=active.messages.filter(m=>m.id!=="welcome").slice(-12);
     const pending=[...active.messages,userMessage];
-    updateMessages(active.id,pending); setText(""); setBusy(true);
+    updateMessages(active.id,pending); setText("");
+    const website=getWebsiteOpenTarget(question);
+    if(website){
+      // Open synchronously inside the submit gesture so browsers do not block the new tab.
+      window.open(website.url,"_blank","noopener,noreferrer");
+      updateMessages(active.id,[...pending,{id:crypto.randomUUID(),role:"assistant",text:`بفتح لك ${website.label} دلوقتي.`}]);
+      return;
+    }
+    setBusy(true);
     try{
       const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,mode:activeMode,history:[...prior,userMessage].map(m=>({role:m.role,text:m.text}))})});
       const data=await response.json(); if(!response.ok)throw new Error(data.error||"تعذر الحصول على رد.");
