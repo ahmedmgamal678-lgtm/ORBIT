@@ -69,9 +69,9 @@ function makeChat(): Chat { return { id: crypto.randomUUID(), title: "محادث
 
 
 function getWebsiteOpenTarget(question:string):{url:string;label:string}|null {
-  const match=question.trim().match(/^(?:(?:يا\\s*)?orbit[,،]?\\s*)?(?:من فضلك\\s*)?(?:افتح(?:لي)?|افتح\\s+لي|شغّل|شغل|open|launch)\\s+(.+?)\\s*[.!؟?]*$/i);
+  const match=question.trim().match(/^(?:(?:يا\s*)?orbit[,،]?\s*)?(?:من فضلك\s*)?(?:افتح(?:لي)?|افتح\s+لي|شغّل|شغل|open|launch)\s+(.+?)\s*[.!؟?]*$/i);
   if(!match)return null;
-  let target=match[1].trim().replace(/^(?:لي\\s+)?/i,"").replace(/\\s+(?:في تبويب جديد|في تاب جديد|in a new tab)$/i,"").trim();
+  const target=match[1].trim().replace(/^(?:لي\s+)?/i,"").replace(/\s+(?:في تبويب جديد|في تاب جديد|in a new tab)$/i,"").trim();
   const sites:Array<[string,string,string[]]>=[
     ["Google","https://www.google.com",["google","جوجل","غوغل"]],
     ["YouTube","https://www.youtube.com",["youtube","يوتيوب"]],
@@ -90,7 +90,7 @@ function getWebsiteOpenTarget(question:string):{url:string;label:string}|null {
   const known=sites.find(([, ,aliases])=>aliases.includes(normalized));
   if(known)return {label:known[0],url:known[1]};
   try{
-    const candidate=/^https:\\/\\//i.test(target)?target:/^[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?:\\/[^\\s]*)?$/i.test(target)?`https://${target}`:"";
+    const candidate=/^https:\/\//i.test(target)?target:/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s]*)?$/i.test(target)?"https://"+target:"";
     if(candidate){
       const parsed=new URL(candidate);
       if(parsed.protocol==="https:"&&parsed.hostname.includes(".")&&!parsed.username&&!parsed.password)return {label:parsed.hostname,url:parsed.toString()};
@@ -98,7 +98,6 @@ function getWebsiteOpenTarget(question:string):{url:string;label:string}|null {
   }catch{/* Ignore invalid destinations. */}
   return null;
 }
-
 export default function Assistant() {
   const { ready } = useStore();
   const [chats,setChats]=useState<Chat[]>([]);
