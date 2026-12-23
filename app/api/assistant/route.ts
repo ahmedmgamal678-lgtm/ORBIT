@@ -24,12 +24,12 @@ export async function POST(req: Request) {
     return role && text ? [{ role, content: text }] : [];
   }) : [];
   if (history.length && history[history.length - 1].role === "user" && history[history.length - 1].content === question) history = history.slice(0, -1);
-  // ORBIT is locked to PlugSky free models; no provider fallback is allowed.
+  // PlugSky is primary; OpenRouter free router is the no-paid fallback.
   const gatewayToken = "";
   if (!question) return Response.json({ error: "Write a question first." }, { status: 400 });
   const providerKeys: Record<Provider, string> = { plugsky: process.env.PLUGSKY_API_KEY || "", openrouter: process.env.OPENROUTER_API_KEY || "", openai: process.env.OPENAI_API_KEY || "", anthropic: process.env.ANTHROPIC_API_KEY || "", gemini: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "" };
-  const provider: Provider = "plugsky";
-  const effectiveApiKey = providerKeys.plugsky;
+  const provider: Provider = providerKeys.plugsky ? "plugsky" : "openrouter";
+  const effectiveApiKey = provider === "plugsky" ? providerKeys.plugsky : providerKeys.openrouter;
 
   const rows = await db`SELECT title,content,tags FROM public.orbit_memories WHERE user_id=${userId} ORDER BY updated_at DESC LIMIT 500`;
   const words = question.toLowerCase().split(/\s+/).filter(w=>w.length>1);
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
 
   const context = ranked.map((m,i)=>`[Memory ${i+1}] ${m.title}\n${m.content.slice(0,5000)}`).join("\n\n");
   if (!effectiveApiKey) {
-    return Response.json({ error: "PlugSky is not configured. Add PLUGSKY_API_KEY to the server environment. ORBIT will not use OpenRouter or another provider.", code: "PLUGSKY_NOT_CONFIGURED" }, { status: 503 });
+    return Response.json({ error: "No free AI provider is configured. Add PLUGSKY_API_KEY or OPENROUTER_API_KEY to the server environment.", code: "NO_FREE_PROVIDER_CONFIGURED" }, { status: 503 });
   }
 
   const system = buildOrbitSystemPrompt(mode, ranked.map((memory) => ({ title: memory.title, content: memory.content })));
@@ -83,9 +83,39 @@ export async function POST(req: Request) {
               : r.status === 402
                 ? "PlugSky reports that this account cannot use the request. ORBIT will not switch to a paid plan."
                 : `PlugSky request failed (HTTP ${r.status}). ${providerMessage || "Check the PlugSky key, model access, and account limits."}`;
-        return Response.json({ error: message, code: `PLUGSKY_HTTP_${r.status}` }, { status: 502 });
+        if ((r.status === 429 || r.status === 503) && providerKeys.openrouter) {
+          const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Authorization": "Bearer " + providerKeys.openrouter,
+              "Content-Type": "application/json",
+              "HTTP-Referer": process.env.ORBIT_SITE_URL || "https://orbit-eight-swart.vercel.app",
+              "X-Title": "ORBIT",
+            },
+            body: JSON.stringify({
+              model: "openrouter/free",
+              temperature: 0.65,
+              max_tokens: 1800,
+              messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
+            }),
+          });
+          const fallbackData = await fallback.json().catch(() => ({}));
+          if (!fallback.ok) {
+            const fallbackMessage = fallback.status === 429
+              ? "PlugSky is busy and OpenRouter free-model limits were also reached. No paid model was selected."
+              : fallback.status === 402
+                ? "OpenRouter cannot process this free request. No paid model was selected."
+                : "Both free providers are temporarily unavailable. Please try again.";
+            return Response.json({ error: fallbackMessage, code: "FREE_FALLBACK_HTTP_" + fallback.status }, { status: 502 });
+          }
+          answer = fallbackData.choices?.[0]?.message?.content ?? "";
+        } else {
+          return Response.json({ error: message, code: "PLUGSKY_HTTP_" + r.status }, { status: 502 });
+        }
+      } else {
+        answer = data.choices?.[0]?.message?.content ?? "";
       }
-      answer = data.choices?.[0]?.message?.content ?? "";
     } else if (provider === "openrouter") {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -97,7 +127,7 @@ export async function POST(req: Request) {
           "X-Title": "ORBIT",
         },
         body: JSON.stringify({
-          model: process.env.ORBIT_AI_MODEL || "openrouter/auto",
+          model: "openrouter/free",
           temperature: 0.65,
           max_tokens: 1800,
           messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
