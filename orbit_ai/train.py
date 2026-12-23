@@ -1,7 +1,4 @@
-"""Train the tiny ORBIT GPT with a held-out validation split.
-
-This is an experimental next-byte language model, not a finished assistant.
-"""
+"""Train the experimental ORBIT GPT with optional BPE tokenization and validation."""
 from __future__ import annotations
 
 import argparse
@@ -13,23 +10,29 @@ from pathlib import Path
 import torch
 
 from orbit_ai.model import OrbitGPT
+from orbit_ai.tokenizer import OrbitBPETokenizer
 
 
-def load_corpus(path: Path, context: int, validation_fraction: float):
+def encode_corpus(raw: str, tokenizer: OrbitBPETokenizer | None):
+    values = tokenizer.encode(raw) if tokenizer else list(raw.encode("utf-8"))
+    return torch.tensor(values, dtype=torch.long)
+
+
+def load_corpus(path: Path, context: int, validation_fraction: float, tokenizer=None):
     if not path.exists():
         raise SystemExit(f"Corpus not found: {path}. Add licensed UTF-8 training text first.")
     raw = path.read_text(encoding="utf-8")
     if not raw.strip():
         raise SystemExit("Corpus is empty.")
-    encoded = torch.tensor(list(raw.encode("utf-8")), dtype=torch.long)
+    encoded = encode_corpus(raw, tokenizer)
     split_at = int(len(encoded) * (1.0 - validation_fraction))
     train_data, val_data = encoded[:split_at], encoded[split_at:]
     minimum = context + 2
     if len(train_data) < minimum or len(val_data) < minimum:
         raise SystemExit(
-            f"Not enough data for context={context}: train has {len(train_data)} bytes, "
+            f"Not enough encoded tokens for context={context}: train has {len(train_data)}, "
             f"validation has {len(val_data)}. Add more clean text or reduce context/"
-            "validation fraction. This sample corpus is only for pipeline checks."
+            "validation fraction. The repository sample is only for pipeline checks."
         )
     return train_data, val_data, len(raw), len(encoded)
 
@@ -59,8 +62,9 @@ def estimate_loss(model, train_data, val_data, batch_size, context, device, eval
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train the experimental ORBIT byte-level GPT.")
+    parser = argparse.ArgumentParser(description="Train the experimental ORBIT language model.")
     parser.add_argument("--data", default="data/orbit_corpus.txt")
+    parser.add_argument("--tokenizer", default="", help="Optional trained ORBIT BPE tokenizer JSON")
     parser.add_argument("--out", default="artifacts/orbit-1.pt")
     parser.add_argument("--steps", type=int, default=2000)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -85,12 +89,14 @@ def main() -> None:
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
-    train_data, val_data, char_count, byte_count = load_corpus(
-        Path(args.data), args.context, args.validation_fraction
+    tokenizer = OrbitBPETokenizer.load(args.tokenizer) if args.tokenizer else None
+    train_data, val_data, char_count, token_count = load_corpus(
+        Path(args.data), args.context, args.validation_fraction, tokenizer
     )
+    vocab_size = tokenizer.vocab_size if tokenizer else 256
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model_config = {
-        "vocab_size": 256,
+        "vocab_size": vocab_size,
         "context": args.context,
         "width": args.width,
         "layers": args.layers,
@@ -103,8 +109,9 @@ def main() -> None:
     best_validation = float("inf")
 
     print(
-        f"ORBIT training | device={device} | chars={char_count} | bytes={byte_count} "
-        f"| train_bytes={len(train_data)} | validation_bytes={len(val_data)}"
+        f"ORBIT training | device={device} | chars={char_count} | tokens={token_count} "
+        f"| train_tokens={len(train_data)} | validation_tokens={len(val_data)} "
+        f"| tokenizer={'BPE' if tokenizer else 'UTF-8 bytes'}"
     )
     for step in range(1, args.steps + 1):
         x, y = get_batch(train_data, args.batch_size, args.context, device)
@@ -132,13 +139,17 @@ def main() -> None:
     checkpoint = {
         "model": model.state_dict(),
         "config": model_config,
+        "tokenizer": {
+            "type": "byte_bpe" if tokenizer else "utf8_bytes",
+            "merges": tokenizer.merges if tokenizer else [],
+        },
         "training": {
             "steps": args.steps,
             "corpus": str(Path(args.data)),
             "corpus_chars": char_count,
-            "corpus_bytes": byte_count,
-            "train_bytes": len(train_data),
-            "validation_bytes": len(val_data),
+            "token_count": token_count,
+            "train_tokens": len(train_data),
+            "validation_tokens": len(val_data),
             "validation_fraction": args.validation_fraction,
             "seed": args.seed,
             "device": device,
